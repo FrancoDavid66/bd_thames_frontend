@@ -10,6 +10,7 @@ import {
   HiClipboardCheck,
   HiCalendar,
   HiClock,
+  HiKey,
 } from "react-icons/hi";
 import AdminOficinas from "../components/admin/AdminOficinas";
 import AdminUsuarios from "../components/admin/AdminUsuarios";
@@ -19,6 +20,7 @@ import AdminCorreosBajas from "../components/admin/Admincorreosbajas";
 import AdminDiagnostico from "../components/admin/AdminDiagnostico";
 import AdminTareasFijas from "../components/admin/AdminTareasFijas";
 import AdminHorariosCierre from "../components/admin/AdminHorariosCierre";
+import AdminConectorMcp from "../components/admin/AdminConectorMcp";
 
 // Cada pestaña tiene su color de acento (plano, sin relieve 3D).
 const TABS = [
@@ -30,6 +32,7 @@ const TABS = [
   { key: "diagnostico",     label: "Salud de datos",     icon: HiClipboardCheck, on: "bg-[var(--color-ingreso)] text-white" },
   { key: "control_diario",  label: "Control diario",     icon: HiCalendar,       on: "bg-[var(--color-transferencia)] text-white" },
   { key: "horarios_cierre", label: "Horarios de cierre", icon: HiClock,          on: "bg-[var(--color-oficina)] text-white" },
+  { key: "conector_mcp",    label: "Conector MCP (n8n)", icon: HiKey,            on: "bg-[var(--color-tarjeta)] text-white" },
 ];
 
 export default function AdminPage() {
@@ -90,6 +93,7 @@ export default function AdminPage() {
             {tab === "diagnostico"     && <AdminDiagnostico />}
             {tab === "control_diario"  && <AdminTareasFijas />}
             {tab === "horarios_cierre" && <AdminHorariosCierre />}
+            {tab === "conector_mcp"    && <AdminConectorMcp />}
           </div>
         </div>
       </div>
