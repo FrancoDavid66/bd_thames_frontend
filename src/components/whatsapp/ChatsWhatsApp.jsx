@@ -27,11 +27,13 @@ import BotonObservacion from "./ObservacionesChat";
 import { FaWhatsapp } from "react-icons/fa";
 import {
   HiArrowLeft, HiCheck, HiDocumentText, HiDownload, HiExclamation, HiExternalLink, HiMicrophone,
-  HiPaperAirplane, HiPaperClip, HiPhotograph, HiPlay, HiSearch, HiStop, HiTrash, HiUpload, HiUser, HiX,
+  HiPaperAirplane, HiPaperClip, HiPhotograph, HiPlay, HiRefresh, HiSearch, HiSparkles, HiStop, HiTrash, HiUpload,
+  HiUser, HiX,
 } from "react-icons/hi";
 
 import {
-  enviarArchivo, enviarAudio, enviarTexto, pedirConversaciones, pedirHilo, pesoLindo, prepararAdjunto, urlMedia,
+  descartarSugerencia, enviarArchivo, enviarAudio, enviarTexto, pedirConversaciones, pedirHilo, pedirSugerencia,
+  pesoLindo, prepararAdjunto, urlMedia,
 } from "../../services/whatsapp";
 import useDatosVivos from "../../hooks/useDatosVivos";
 import { disponible as vivoDisponible } from "../../services/vivo";
@@ -294,6 +296,77 @@ function useGrabadora() {
 }
 
 // ── Pantalla ────────────────────────────────────────────
+// ✨ COPILOTO: la IA (n8n) propone la respuesta; la persona la usa, la cambia o la descarta.
+//    Nunca se manda sola. Ej: «Buenas tardes, Sr. Campos. Su reclamo está en inspección…»
+//    [Usar] la pasa a la caja de texto (se puede corregir) · [Otra] pide otra · [Descartar].
+function CajaCopiloto({ sug, usando, pidiendo, onUsar, onOtra, onDescartar }) {
+  const caja = "mb-2 rounded-xl border border-duo-violeta/30 bg-duo-violeta-soft/60 dark:bg-[var(--color-duo-violeta-soft-dark,#2a2040)] px-3 py-2.5";
+  const boton = "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold disabled:opacity-60";
+  const titulo = (
+    <span className="flex items-center gap-1.5 text-[12px] font-semibold text-duo-violeta">
+      <HiSparkles className="h-4 w-4" /> Sugerencia de la IA
+    </span>
+  );
+  if (usando) {
+    return (
+      <p className="mb-2 flex items-center gap-1.5 text-[12px] text-suave dark:text-suave-dark">
+        <HiSparkles className="h-3.5 w-3.5 text-duo-violeta" /> Usando la sugerencia de la IA: revisala y cambiala si hace falta antes de mandar.
+      </p>
+    );
+  }
+  if (!sug) {
+    return (
+      <div className="mb-2 flex justify-end">
+        <button type="button" onClick={onOtra} disabled={pidiendo}
+          className={`${boton} border border-duo-violeta/40 text-duo-violeta hover:bg-duo-violeta-soft/60`}>
+          <HiSparkles className="h-4 w-4" /> {pidiendo ? "Pidiendo…" : "Sugerir respuesta"}
+        </button>
+      </div>
+    );
+  }
+  if (sug.estado === "PENSANDO") {
+    return (
+      <div className={`${caja} flex items-center gap-2`} data-copiloto="pensando">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-duo-violeta border-t-transparent" />
+        <span className="text-[13px] text-titulo dark:text-titulo-dark">La IA está escribiendo una respuesta…</span>
+      </div>
+    );
+  }
+  if (sug.estado === "ERROR") {
+    return (
+      <div className={`${caja} flex flex-wrap items-center gap-2`} data-copiloto="error">
+        {titulo}
+        <span className="flex-1 text-[12px] text-duo-rojo">No pudo: {sug.error || "error desconocido"}</span>
+        <button type="button" onClick={onOtra} disabled={pidiendo} className={`${boton} bg-duo-violeta text-white`}>
+          <HiRefresh className="h-4 w-4" /> Reintentar
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={caja} data-copiloto="lista">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        {titulo}
+        {sug.segundos != null && <span className="text-[11px] text-suave dark:text-suave-dark">{Math.round(sug.segundos)} s</span>}
+      </div>
+      <p className="whitespace-pre-wrap text-[13.5px] leading-snug text-titulo dark:text-titulo-dark">{sug.texto}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={onUsar} className={`${boton} bg-duo-violeta text-white`}>
+          <HiCheck className="h-4 w-4" /> Usar
+        </button>
+        <button type="button" onClick={onOtra} disabled={pidiendo}
+          className={`${boton} border border-linea dark:border-linea-dark bg-card dark:bg-card-dark text-titulo dark:text-titulo-dark`}>
+          <HiRefresh className="h-4 w-4" /> Otra
+        </button>
+        <button type="button" onClick={onDescartar}
+          className={`${boton} text-suave dark:text-suave-dark hover:text-titulo dark:hover:text-titulo-dark`}>
+          <HiX className="h-4 w-4" /> Descartar
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
   const [lista, setLista] = useState({ lineas: [], conversaciones: [] });
   const [busqueda, setBusqueda] = useState("");
@@ -302,6 +375,9 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
+  // ✨ Copiloto: id de la sugerencia que se pasó a la caja de texto (para medir si se usó tal cual).
+  const [sugUsada, setSugUsada] = useState(null);
+  const [pidiendo, setPidiendo] = useState(false);
   const fondo = useRef(null);
   const grab = useGrabadora();
   // La charla que está abierta AHORA (si la respuesta de una recarga llega tarde
@@ -342,8 +418,48 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
   useEffect(() => {
     setHilo(null);
     setAviso("");
+    setSugUsada(null);
     cargarHilo();
   }, [cargarHilo]);
+
+  // ✨ Mientras la IA piensa, miramos cada 3 s (además del aviso en vivo).
+  const pensando = hilo?.copiloto?.sugerencia?.estado === "PENSANDO";
+  useEffect(() => {
+    if (!pensando) return undefined;
+    const id = window.setInterval(cargarHilo, 3000);
+    return () => window.clearInterval(id);
+  }, [pensando, cargarHilo]);
+
+  const sugerencia = hilo?.copiloto?.sugerencia || null;
+  const usarSugerencia = () => {
+    if (!sugerencia?.texto) return;
+    setTexto(sugerencia.texto);
+    setSugUsada(sugerencia.id);
+  };
+  const otraSugerencia = async () => {
+    if (!abierto || pidiendo) return;
+    setPidiendo(true);
+    setAviso("");
+    try {
+      await pedirSugerencia(abierto.linea, abierto.tel);
+      setSugUsada(null);
+      await cargarHilo();
+    } catch (e) {
+      setAviso(e?.response?.data?.detail || "No se pudo pedir la sugerencia.");
+    } finally {
+      setPidiendo(false);
+    }
+  };
+  const descartar = async () => {
+    if (!sugerencia) return;
+    try {
+      await descartarSugerencia(sugerencia.id);
+    } catch {
+      /* igual se recarga */
+    }
+    setSugUsada(null);
+    cargarHilo();
+  };
 
   // Al cambiar de chat (o salir) se descartan los adjuntos sin mandar.
   const soltarAdjuntos = useCallback((lista) => lista.forEach((a) => a.url && URL.revokeObjectURL(a.url)), []);
@@ -416,8 +532,12 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
     setEnviando(true);
     setAviso("");
     try {
-      agregar(await enviarTexto(abierto.linea, abierto.tel, t));
+      agregar(await enviarTexto(abierto.linea, abierto.tel, t, sugUsada));
       setTexto("");
+      if (sugUsada) {
+        setSugUsada(null);
+        cargarHilo();
+      }
       cargarLista();
     } catch (e) {
       setAviso(errorDe(e));
@@ -684,6 +804,16 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
 
             <footer className="border-t border-linea dark:border-linea-dark p-2.5">
               {aviso && <p className="mb-2 rounded-lg bg-duo-rojo-soft dark:bg-[var(--color-duo-rojo-soft-dark)] px-3 py-2 text-[12px] font-medium text-duo-rojo">{aviso}</p>}
+              {hilo?.copiloto?.activo && ventanaAbierta && !grab.grabando && !adjuntos.length && (
+                <CajaCopiloto
+                  sug={sugerencia}
+                  usando={!!sugUsada && sugUsada === sugerencia?.id && texto.trim() !== ""}
+                  pidiendo={pidiendo}
+                  onUsar={usarSugerencia}
+                  onOtra={otraSugerencia}
+                  onDescartar={descartar}
+                />
+              )}
               {hilo && !ventanaAbierta ? (
                 <div className="flex flex-col gap-2 rounded-lg bg-duo-amarillo-soft dark:bg-[var(--color-duo-amarillo-soft-dark)] p-3 text-[13px] text-titulo dark:text-titulo-dark sm:flex-row sm:items-center">
                   <HiExclamation className="h-5 w-5 shrink-0 text-duo-amarillo" />

@@ -270,6 +270,9 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
   const [nombre, setNombre] = useState(l.nombre?.startsWith("+") ? "" : l.nombre || "");
   const [oficina, setOficina] = useState("");
   const [oficinas, setOficinas] = useState([]);
+  // ✨ Copiloto: la IA (n8n) sugiere respuestas en los chats de esta línea.
+  const [copiloto, setCopiloto] = useState(false);
+  const [copilotoListo, setCopilotoListo] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -281,6 +284,8 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
         setOficinas(r.oficinas || []);
         const actual = (r.lineas || []).find((x) => x.id === l.id);
         if (actual?.oficina) setOficina(String(actual.oficina.id));
+        setCopiloto(!!actual?.copiloto_ia);
+        setCopilotoListo(r.copiloto_configurado !== false);
       })
       .catch(() => vivo && setError("No se pudieron traer las oficinas."));
     return () => { vivo = false; };
@@ -299,7 +304,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
     setGuardando(true);
     setError("");
     try {
-      await guardarLinea(l.id, { nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null });
+      await guardarLinea(l.id, { nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null, copiloto_ia: copiloto });
       onGuardado();
       onCerrar();
     } catch (err) {
@@ -322,6 +327,10 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
           <option value="">— Sin oficina —</option>
           {oficinas.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
         </select>
+      </label>
+      <label className="flex items-center gap-2 text-[12px] font-medium text-suave dark:text-suave-dark sm:pb-2" title={copilotoListo ? "La IA escribe la respuesta; la persona la revisa y la envía." : "Falta conectar n8n (N8N_COPILOTO_URL y N8N_COPILOTO_SECRETO en Railway)."}>
+        <input type="checkbox" checked={copiloto} onChange={(e) => setCopiloto(e.target.checked)} className="h-4 w-4 accent-[var(--color-duo-azul,#1cb0f6)]" />
+        ✨ Copiloto IA{!copilotoListo && <span className="text-duo-amarillo"> (falta n8n)</span>}
       </label>
       <div className="flex gap-2">
         <button type="button" onClick={onCerrar} className="h-9 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 text-[13px] font-medium text-titulo dark:text-titulo-dark">

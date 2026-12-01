@@ -46,7 +46,15 @@ export const borrarObservacion = (id) => api.delete(`/whatsapp/observaciones/${i
 
 export const pedirHilo = (linea, tel) => datos(api.get(`/whatsapp/conversaciones/${linea}/${tel}/`));
 
-export const enviarTexto = (linea, tel, texto) => datos(api.post("/whatsapp/enviar/", { linea, tel, texto }));
+// sugerencia: id de la sugerencia de la IA que se usó (queda USADA o EDITADA para medir).
+export const enviarTexto = (linea, tel, texto, sugerencia = null) =>
+  datos(api.post("/whatsapp/enviar/", { linea, tel, texto, ...(sugerencia ? { sugerencia } : {}) }));
+
+// ✨ Copiloto (IA en n8n): pedir otra sugerencia o descartar la que hay.
+//   await pedirSugerencia(1, "5491122334455");   → { id, estado: "PENSANDO" }
+//   await descartarSugerencia(7);
+export const pedirSugerencia = (linea, tel) => datos(api.post("/whatsapp/sugerencias/", { linea, tel }));
+export const descartarSugerencia = (id) => datos(api.post(`/whatsapp/sugerencias/${id}/descartar/`));
 
 export const enviarAudio = (linea, tel, blob) => {
   const fd = new FormData();
