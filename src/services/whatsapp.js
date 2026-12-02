@@ -64,6 +64,11 @@ export const devolverALaIA = (linea, tel) => datos(api.post("/whatsapp/sugerenci
 export const probarRecordatorioMediacion = () => datos(api.post("/whatsapp/mediaciones/recordar/", { prueba: true }));
 export const estadoPlantillaMediacion = () => datos(api.get("/whatsapp/mediaciones/plantilla/"));
 export const pedirPlantillaMediacion = () => datos(api.post("/whatsapp/mediaciones/plantilla/"));
+// 🧪 Probar con mi celular: el recordatorio de ESE siniestro le llega al primer número de prueba (Franco).
+//   await mediacionesProximas()          → { proximas: [{ id, cuando, cliente, patente, modalidad, link }], modo_prueba }
+//   await probarMediacionConMiCelular(66) → { ok: true, tel: "5491164235336", texto: "Hola Leandro, …" }
+export const mediacionesProximas = () => datos(api.get("/whatsapp/mediaciones/proximas/"));
+export const probarMediacionConMiCelular = (siniestro) => datos(api.post("/whatsapp/mediaciones/probar/", { siniestro }));
 
 export const enviarAudio = (linea, tel, blob) => {
   const fd = new FormData();

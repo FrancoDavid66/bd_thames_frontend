@@ -29,7 +29,7 @@ import EstadisticasWhatsApp from "../components/whatsapp/EstadisticasWhatsApp";
 import useDatosVivos, { useAcelerarVivo } from "../hooks/useDatosVivos";
 import {
   ding, estadoPlantillaMediacion, guardarLinea, pedirLineas, pedirPlantillaMediacion, pedirResumen,
-  probarRecordatorioMediacion, setSonidoActivo, sonidoActivo,
+  mediacionesProximas, probarMediacionConMiCelular, probarRecordatorioMediacion, setSonidoActivo, sonidoActivo,
 } from "../services/whatsapp";
 
 // 🔔 Prender / apagar el ding de "entró un mensaje" (queda guardado en este navegador).
@@ -278,12 +278,24 @@ const ESTADO_PLANTILLA = {
 function MediacionLinea() {
   const [plantilla, setPlantilla] = useState(null);
   const [lista, setLista] = useState(null);
+  // 🧪 Probar con mi celular: elegís una audiencia y el recordatorio te llega a vos.
+  const [proximas, setProximas] = useState([]);
+  const [modoPrueba, setModoPrueba] = useState(false);
+  const [elegida, setElegida] = useState("");
+  const [probado, setProbado] = useState("");
   const [ocupado, setOcupado] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let vivo = true;
     estadoPlantillaMediacion().then((r) => vivo && setPlantilla(r)).catch(() => vivo && setPlantilla({ estado: "?" }));
+    mediacionesProximas()
+      .then((r) => {
+        if (!vivo) return;
+        setProximas(r.proximas || []);
+        setModoPrueba(!!r.modo_prueba);
+      })
+      .catch(() => {});
     return () => { vivo = false; };
   }, []);
 
@@ -292,7 +304,10 @@ function MediacionLinea() {
     setError("");
     try {
       if (que === "plantilla") setPlantilla(await pedirPlantillaMediacion());
-      else setLista(await probarRecordatorioMediacion());
+      else if (que === "celu") {
+        const r = await probarMediacionConMiCelular(Number(elegida));
+        setProbado(`📲 Te llegó al +${r.tel}. Contestá «virtual» o «presencial» como si fueras el cliente.`);
+      } else setLista(await probarRecordatorioMediacion());
     } catch (e) {
       setError(e?.response?.data?.detail || "No se pudo. Probá de nuevo.");
     } finally {
@@ -305,6 +320,11 @@ function MediacionLinea() {
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-fuchsia-300/60 bg-fuchsia-50/60 dark:bg-fuchsia-950/20 px-3 py-2 text-[12px] text-titulo dark:text-titulo-dark sm:order-last sm:basis-full">
       <p className="font-semibold">🏛️ Recordatorio de mediación (el día antes, desde las 10:00)</p>
+      {modoPrueba && (
+        <p className="font-semibold text-duo-violeta">
+          🧪 Modo prueba: a los clientes no les sale nada. Solo te llega a vos el resumen de a quién le hubiera llegado.
+        </p>
+      )}
       <p className="text-suave dark:text-suave-dark">
         Plantilla de Meta: {estado ? ESTADO_PLANTILLA[estado] || estado : "…"}
         {estado !== "APPROVED" && " · sin plantilla, solo les llega a los que escribieron en las últimas 24 h."}
@@ -319,6 +339,21 @@ function MediacionLinea() {
           {ocupado === "prueba" ? "Buscando…" : "👀 ¿A quién se le recuerda mañana?"}
         </button>
       </div>
+      {proximas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={elegida} onChange={(e) => setElegida(e.target.value)}
+            className="h-8 max-w-full rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-2 text-[12px]">
+            <option value="">Elegí una audiencia para probar…</option>
+            {proximas.map((p) => (
+              <option key={p.id} value={p.id}>{p.cuando} · {p.cliente || "Sin nombre"}{p.patente ? ` · ${p.patente}` : ""} (#{p.id})</option>
+            ))}
+          </select>
+          <button type="button" className={boton} disabled={!elegida || !!ocupado} onClick={() => correr("celu")}>
+            {ocupado === "celu" ? "Mandando…" : "📲 Probar con mi celular"}
+          </button>
+        </div>
+      )}
+      {probado && <p className="font-medium text-duo-verde">{probado}</p>}
       {lista && (
         <ul className="flex flex-col gap-0.5">
           {!lista.ok?.length && !lista.no?.length && <li className="text-suave dark:text-suave-dark">Mañana no hay audiencias para recordar.</li>}
