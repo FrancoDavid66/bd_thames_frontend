@@ -22,6 +22,7 @@ import FooterNav from "./components/layout/FooterNav";
 import Header from "./components/layout/Header";
 // 🧠 Preferencias del menú (sidebar/footer + abierto/cerrado) con memoria
 import useMenuPrefs from "./hooks/useMenuPrefs";
+import RegistroUso from "./hooks/useRegistroUso";
 
 const HomePage = lazyConReintento(() => import("./pages/HomePage"));
 const ClientesPage = lazyConReintento(() => import("./pages/ClientesPage"));
@@ -53,6 +54,8 @@ const ServiciosPage = lazyConReintento(() => import("./pages/ServiciosPage"));
 const WhatsAppPage = lazyConReintento(() => import("./pages/WhatsAppPage"));
 // ⭐ Atención a clientes: quejas, opiniones, QR de cada oficina y fotos (solo admin, 25/11/2026).
 const AtencionPage = lazyConReintento(() => import("./pages/AtencionPage"));
+// 📊 Uso de la app (solo admin) + el registro automático de qué secciones se usan.
+const UsoAppPage = lazyConReintento(() => import("./pages/UsoAppPage"));
 // 🚀 Thunk de contadores
 import { fetchContadoresServicios } from "./store/slices/serviciosSlice";
 import { invalidarCachesVivo } from "./store/slices/pagosSlice";
@@ -740,6 +743,7 @@ function App() {
     return (
       <>
       {telon}
+      <RegistroUso />
       <AbogadoLayout>
         <Suspense fallback={<CargandoPantalla />}>
           <Routes>
@@ -758,6 +762,8 @@ function App() {
     <>
       {/* 🎭 Telón de entrada (solo justo después de iniciar sesión) */}
       {telon}
+      {/* 📊 Anota qué secciones se usan y cuánto tiempo (lo ve el admin en /uso) */}
+      <RegistroUso />
 
       <div className="flex min-h-[100dvh] overflow-x-hidden bg-surface dark:bg-surface-dark text-titulo dark:text-titulo-dark transition-colors duration-300">
         {/* Sidebar — SIEMPRE montado; se abre/cierra con su lengüeta */}
@@ -861,6 +867,12 @@ function App() {
                 <Route
                   path="/whatsapp"
                   element={user.perfil?.rol === 'ADMIN' ? <WhatsAppPage /> : <Navigate to="/" replace />}
+                />
+
+                {/* 📊 USO DE LA APP: qué secciones usan más (Solo Admin) */}
+                <Route
+                  path="/uso"
+                  element={user.perfil?.rol === 'ADMIN' ? <UsoAppPage /> : <Navigate to="/" replace />}
                 />
 
                 {/* ⭐ ATENCIÓN: quejas de clientes, opiniones, QR y fotos (Solo Admin) */}

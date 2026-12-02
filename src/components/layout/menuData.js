@@ -171,6 +171,8 @@ export function buildMenuGroups({
       items: [
         { to: "/cotizaciones", label: "Cotizador", icon: "receipt" },
         { to: "/estadisticas", label: "Estadísticas", icon: "chart" },
+        // 📊 Uso de la app: qué secciones usan más los chicos y cuánto tiempo (02/12/2026).
+        { to: "/uso", label: "Uso de la app", icon: "chart", nuevo: "2026-12-12" },
         // ⭐ Atención: quejas de clientes (badge = nuevas), opiniones, QR de cada oficina y fotos.
         { to: "/atencion", label: "Atención", icon: "atencion", badge: quejasNuevas, tone: "rojo", nuevo: "2026-12-09" },
         { to: "/admin", label: "Configuración", icon: "cog" },
