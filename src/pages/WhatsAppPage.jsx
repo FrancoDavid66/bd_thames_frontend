@@ -328,9 +328,9 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
           {oficinas.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
         </select>
       </label>
-      <label className="flex items-center gap-2 text-[12px] font-medium text-suave dark:text-suave-dark sm:pb-2" title={copilotoListo ? "La IA escribe la respuesta; la persona la revisa y la envía." : "Falta conectar n8n (N8N_COPILOTO_URL y N8N_COPILOTO_SECRETO en Railway)."}>
+      <label className="flex items-center gap-2 text-[12px] font-medium text-suave dark:text-suave-dark sm:pb-2" title={copilotoListo ? "La IA escribe la respuesta; la persona la revisa y la envía." : "Falta la clave de la IA: ANTHROPIC_API_KEY en Railway (servicio web → Variables)."}>
         <input type="checkbox" checked={copiloto} onChange={(e) => setCopiloto(e.target.checked)} className="h-4 w-4 accent-[var(--color-duo-azul,#1cb0f6)]" />
-        ✨ Copiloto IA{!copilotoListo && <span className="text-duo-amarillo"> (falta n8n)</span>}
+        ✨ Copiloto IA{!copilotoListo && <span className="text-duo-amarillo"> (falta la clave de la IA)</span>}
       </label>
       <div className="flex gap-2">
         <button type="button" onClick={onCerrar} className="h-9 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 text-[13px] font-medium text-titulo dark:text-titulo-dark">
