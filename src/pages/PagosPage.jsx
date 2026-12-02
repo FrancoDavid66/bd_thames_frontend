@@ -13,7 +13,6 @@ import {
   HiIdentification,
   HiChevronRight as HiChevronRightMini,
   HiCurrencyDollar,
-  HiPaperAirplane,
   HiExclamation,
 } from "react-icons/hi";
 
@@ -23,7 +22,8 @@ import { useAuth } from "../context/AuthContext";
 import PagosSearch from "../components/pagos/PagosSearch";
 import PagosList from "../components/pagos/PagosList";
 // 🧾 Medios de cobro unificado (Recordatorios + Panel de envío + Cuentas de cobro)
-import RecordatoriosCuotasModal, { CuentasCobroModal } from "../components/pagos/MediosCobro";
+// 🚫 02/12/2026: «Recordatorios» por WhatsApp (UltraMsg) se sacó: UltraMsg ya no se usa.
+import { CuentasCobroModal } from "../components/pagos/MediosCobro";
 // 📋 El "Reporte de contactos" (PDF/Excel) se mudó a la sección Mensajes (/mensajes).
 // 🚨 Sistema unificado de alertas del cliente (siniestros + póliza + cuotas)
 import {
@@ -34,7 +34,6 @@ import {
 
 import {
   fetchMediosCobro,
-  enviarRecordatoriosCuotas,
 } from "../store/slices/pagosSlice";
 
 dayjs.locale("es");
@@ -290,10 +289,8 @@ const PagosPage = () => {
   const { user } = useAuth();
 
   const isWebAdmin = user?.perfil?.rol === 'ADMIN' || user?.rol === 'ADMIN';
-  const userOficina = user?.perfil?.oficina?.id || user?.perfil?.oficina || "";
 
   const [showCuentasModal, setShowCuentasModal] = useState(false);
-  const [showRecordatoriosModal, setShowRecordatoriosModal] = useState(false);
 
   // 🚨 Aviso de alertas: el usuario debe confirmar "Entendido" para poder cobrar.
   const [avisoAlertasConfirmado, setAvisoAlertasConfirmado] = useState(false);
@@ -302,7 +299,6 @@ const PagosPage = () => {
   const [ocultarPagadas, setOcultarPagadas] = useState(false);
   const [clienteSeleccionado, setClienteSeleccionado] = useState(null);
 
-  const [sendingRecordatorios, setSendingRecordatorios] = useState(false);
 
   const {
     mediosCobro = [],
@@ -378,38 +374,6 @@ const PagosPage = () => {
     });
   }, []);
 
-  const handleEnviarRecordatorios = useCallback(
-    async (medioCobroId, oficina) => {
-      setSendingRecordatorios(true);
-      try {
-        const medio = mediosCobro.find((m) => m.id === medioCobroId) || null;
-        const alias = medio ? medio.etiqueta || medio.valor : undefined;
-        const result = await dispatch(
-          enviarRecordatoriosCuotas({
-            medio_cobro_id: medioCobroId || undefined,
-            alias,
-            oficina,
-          })
-        ).unwrap();
-        return result;
-      } catch (err) {
-        console.error("[PagosPage] Error enviando recordatorios:", err);
-        const data = err?.data || err?.response?.data || err?.payload || null;
-        const msg =
-          (typeof data === "string" && data) ||
-          data?.detail ||
-          data?.error ||
-          err?.message ||
-          "No se pudieron enviar los recordatorios.";
-        const errores = Array.isArray(data?.errores) ? data.errores : Array.isArray(data) ? data : [];
-        return { ok: false, error: msg, errores, raw: data || err };
-      } finally {
-        setSendingRecordatorios(false);
-      }
-    },
-    [dispatch, mediosCobro]
-  );
-
   const clienteGroups = useMemo(() => computeClienteGroups(cuotas), [cuotas]);
   const visibleCuotasEnModal = useMemo(() => {
     if (!clienteSeleccionado) return [];
@@ -459,18 +423,10 @@ const PagosPage = () => {
           </div>
 
           {/* 📋 El "Reporte de contactos" se mudó a la sección Mensajes.
-              Recordatorios/Medios de cobro siguen siendo solo del admin. */}
+              Medios de cobro sigue siendo solo del admin. (Recordatorios por UltraMsg: se sacó el 02/12/2026.) */}
           <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
             {isWebAdmin && (
               <>
-                <button
-                  type="button"
-                  onClick={() => setShowRecordatoriosModal(true)}
-                  className="inline-flex flex-1 justify-center sm:flex-none items-center gap-2 rounded-lg bg-surface dark:bg-surface-dark border border-linea dark:border-linea-dark text-titulo dark:text-titulo-dark px-4 h-10 text-[13px] font-medium hover:border-duo-azul transition-colors cursor-pointer"
-                >
-                  <HiPaperAirplane className="text-base" />
-                  <span>Recordatorios</span>
-                </button>
                 <button
                   type="button"
                   onClick={() => setShowCuentasModal(true)}
@@ -701,7 +657,6 @@ const PagosPage = () => {
       </div>
 
       <CuentasCobroModal open={showCuentasModal} onClose={() => setShowCuentasModal(false)} mpCuentas={mpCuentas} billeteras={billeteras} mediosCobro={mediosCobro} />
-      <RecordatoriosCuotasModal isOpen={showRecordatoriosModal} onClose={() => setShowRecordatoriosModal(false)} mediosCobro={mediosCobro} sending={sendingRecordatorios} onEnviar={handleEnviarRecordatorios} isWebAdmin={isWebAdmin} userOficina={userOficina} />
     </div>
   );
 };
