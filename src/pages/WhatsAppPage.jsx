@@ -273,6 +273,10 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
   // ✨ Copiloto: la IA (n8n) sugiere respuestas en los chats de esta línea.
   const [copiloto, setCopiloto] = useState(false);
   const [copilotoListo, setCopilotoListo] = useState(true);
+  // 🤖 Piloto automático: la IA contesta sola (por ahora, solo a los números de prueba).
+  const [auto, setAuto] = useState(false);
+  const [autoTels, setAutoTels] = useState("");
+  const [autoEspera, setAutoEspera] = useState(5);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -285,6 +289,9 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
         const actual = (r.lineas || []).find((x) => x.id === l.id);
         if (actual?.oficina) setOficina(String(actual.oficina.id));
         setCopiloto(!!actual?.copiloto_ia);
+        setAuto(!!actual?.ia_automatica);
+        setAutoTels((actual?.ia_auto_tels || []).join(", "));
+        setAutoEspera(actual?.ia_auto_espera_min ?? 5);
         setCopilotoListo(r.copiloto_configurado !== false);
       })
       .catch(() => vivo && setError("No se pudieron traer las oficinas."));
@@ -304,7 +311,10 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
     setGuardando(true);
     setError("");
     try {
-      await guardarLinea(l.id, { nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null, copiloto_ia: copiloto });
+      await guardarLinea(l.id, {
+        nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null, copiloto_ia: copiloto,
+        ia_automatica: auto, ia_auto_tels: autoTels, ia_auto_espera_min: Number(autoEspera) || 0,
+      });
       onGuardado();
       onCerrar();
     } catch (err) {
@@ -332,6 +342,21 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
         <input type="checkbox" checked={copiloto} onChange={(e) => setCopiloto(e.target.checked)} className="h-4 w-4 accent-[var(--color-duo-azul,#1cb0f6)]" />
         ✨ Copiloto IA{!copilotoListo && <span className="text-duo-amarillo"> (falta la clave de la IA)</span>}
       </label>
+      <div className="flex flex-col gap-1 text-[12px] font-medium text-suave dark:text-suave-dark">
+        <label className="flex items-center gap-2" title="La IA contesta sola. Lo delicado lo pasa a una persona.">
+          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="h-4 w-4" />
+          🤖 Responde sola
+        </label>
+        {auto && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input value={autoTels} onChange={(e) => setAutoTels(e.target.value)} placeholder="Solo a estos números (vacío = todos)"
+              className={`${campo.replace("w-full ", "")} w-56`} title="Para probar: solo le contesta sola a estos números. Vacío = a todos los clientes." />
+            <span>esperar</span>
+            <input type="number" min={0} max={120} value={autoEspera} onChange={(e) => setAutoEspera(e.target.value)} className={`${campo.replace("w-full ", "")} w-16`} />
+            <span>min</span>
+          </div>
+        )}
+      </div>
       <div className="flex gap-2">
         <button type="button" onClick={onCerrar} className="h-9 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 text-[13px] font-medium text-titulo dark:text-titulo-dark">
           Cancelar

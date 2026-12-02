@@ -190,7 +190,7 @@ function Tildes({ m }) {
 
 function Burbuja({ m }) {
   const mio = m.direccion === "SALIENTE";
-  const quien = !mio ? "" : m.origen === "APP" ? "celu" : m.enviado_por ? `THAMES · ${m.enviado_por}` : "THAMES";
+  const quien = !mio ? "" : m.ia ? "🤖 IA" : m.origen === "APP" ? "celu" : m.enviado_por ? `THAMES · ${m.enviado_por}` : "THAMES";
   const conMedia = m.tiene_media && ["audio", "image", "sticker", "video", "document"].includes(m.tipo);
   let textoVisible = conMedia && /^\[(Audio|Imagen|Sticker|Video|Documento)\]/.test(m.texto) ? m.texto.replace(/^\[[^\]]+\]\s*/, "") : m.texto;
   if (conMedia && m.media_nombre && textoVisible === m.media_nombre) textoVisible = ""; // el nombre ya está en la tarjeta
@@ -299,7 +299,7 @@ function useGrabadora() {
 // ✨ COPILOTO: la IA (n8n) propone la respuesta; la persona la usa, la cambia o la descarta.
 //    Nunca se manda sola. Ej: «Buenas tardes, Sr. Campos. Su reclamo está en inspección…»
 //    [Usar] la pasa a la caja de texto (se puede corregir) · [Otra] pide otra · [Descartar].
-function CajaCopiloto({ sug, usando, pidiendo, onUsar, onOtra, onDescartar }) {
+function CajaCopiloto({ sug, usando, pidiendo, onUsar, onOtra, onDescartar, automatico }) {
   const caja = "mb-2 rounded-xl border border-duo-violeta/30 bg-duo-violeta-soft/60 dark:bg-[var(--color-duo-violeta-soft-dark,#2a2040)] px-3 py-2.5";
   const boton = "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold disabled:opacity-60";
   const titulo = (
@@ -349,6 +349,10 @@ function CajaCopiloto({ sug, usando, pidiendo, onUsar, onOtra, onDescartar }) {
         {titulo}
         {sug.segundos != null && <span className="text-[11px] text-suave dark:text-suave-dark">{Math.round(sug.segundos)} s</span>}
       </div>
+      {sug.accion === "derivar" && (
+        <p className="mb-1 text-[12px] font-semibold text-duo-rojo">🙋 La IA dice que lo atienda una persona{sug.motivo ? `: ${sug.motivo}` : ""}</p>
+      )}
+      {automatico && sug.error && <p className="mb-1 text-[12px] text-suave dark:text-suave-dark">🤖 {sug.error}</p>}
       <p className="whitespace-pre-wrap text-[13.5px] leading-snug text-titulo dark:text-titulo-dark">{sug.texto}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={onUsar} className={`${boton} bg-duo-violeta text-white`}>
@@ -724,7 +728,9 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
                       <span className="truncate text-[13px] text-suave dark:text-suave-dark">
                         {c.ultimo_direccion === "SALIENTE" && "Vos: "}{vistaPrevia(c.ultimo_texto) || "…"}
                       </span>
-                      {c.esperando && (
+                      {c.derivada_ia ? (
+                        <span className="shrink-0 rounded-full bg-duo-rojo px-1.5 py-0.5 text-[10px] font-bold text-white" title="La IA le avisó al cliente que lo atiende una persona">🙋 la IA lo derivó</span>
+                      ) : c.esperando && (
                         <span className="shrink-0 rounded-full bg-duo-rojo px-1.5 py-0.5 text-[10px] font-bold text-white">espera {duracion(c.esperando_min)}</span>
                       )}
                     </span>
@@ -806,6 +812,7 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
               {aviso && <p className="mb-2 rounded-lg bg-duo-rojo-soft dark:bg-[var(--color-duo-rojo-soft-dark)] px-3 py-2 text-[12px] font-medium text-duo-rojo">{aviso}</p>}
               {hilo?.copiloto?.activo && ventanaAbierta && !grab.grabando && !adjuntos.length && (
                 <CajaCopiloto
+                  automatico={!!hilo?.copiloto?.automatico}
                   sug={sugerencia}
                   usando={!!sugUsada && sugUsada === sugerencia?.id && texto.trim() !== ""}
                   pidiendo={pidiendo}
