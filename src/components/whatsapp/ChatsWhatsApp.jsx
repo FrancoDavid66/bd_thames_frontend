@@ -189,7 +189,9 @@ function Tildes({ m }) {
 
 function Burbuja({ m }) {
   const mio = m.direccion === "SALIENTE";
-  const quien = !mio ? "" : m.ia ? "🤖 IA" : m.origen === "APP" ? "celu" : m.enviado_por ? `THAMES · ${m.enviado_por}` : "THAMES";
+  // 🔔 recordatorio = lo mandó THAMES solo (ej. mediación de mañana) · 📲 aviso = aviso de la IA a Franco.
+  const quien = !mio ? "" : m.ia ? "🤖 IA" : m.tipo === "recordatorio" ? "🔔 Recordatorio" : m.tipo === "aviso" ? "📲 Aviso de la IA"
+    : m.origen === "APP" ? "celu" : m.enviado_por ? `THAMES · ${m.enviado_por}` : "THAMES";
   const conMedia = m.tiene_media && ["audio", "image", "sticker", "video", "document"].includes(m.tipo);
   let textoVisible = conMedia && /^\[(Audio|Imagen|Sticker|Video|Documento)\]/.test(m.texto) ? m.texto.replace(/^\[[^\]]+\]\s*/, "") : m.texto;
   if (conMedia && m.media_nombre && textoVisible === m.media_nombre) textoVisible = ""; // el nombre ya está en la tarjeta
@@ -208,6 +210,12 @@ function Burbuja({ m }) {
           <Tildes m={m} />
         </div>
         {m.estado === "failed" && m.error && <p className="mt-1 text-[11px] font-medium text-duo-rojo">No llegó: {m.error}</p>}
+        {/* 📌 Lo que hizo la IA además de contestar (ej. «Gestoría EXP-2026-0040 derivada a Gabriela») */}
+        {m.ia_tareas?.length > 0 && (
+          <div className="mt-1 flex flex-col gap-0.5 border-t border-black/10 dark:border-white/10 pt-1">
+            {m.ia_tareas.map((t, i) => <span key={i} className="text-[11.5px] font-medium">📌 {t}</span>)}
+          </div>
+        )}
         {/* ✍️ Ortografía y trato (solo lo que mandó la oficina a un cliente) */}
         {mio && m.ortografia?.length > 0 && <Ortografia problemas={m.ortografia} />}
       </div>
@@ -295,6 +303,14 @@ function useGrabadora() {
 }
 
 // ── Pantalla ────────────────────────────────────────────
+// 📌 Lo que puede hacer la IA además de contestar (ver whatsapp/ia_tareas.py en el backend).
+const TAREA_NOMBRE = {
+  avisar: "le avisa a Franco por WhatsApp",
+  mediacion: "anota si la mediación es virtual o presencial",
+  gestoria: "carga la gestoría y se la deriva a la gestora",
+  legal: "carga la consulta legal para el abogado",
+};
+
 // ✨ COPILOTO: la IA (n8n) propone la respuesta; la persona la usa, la cambia o la descarta.
 //    Nunca se manda sola. Ej: «Buenas tardes, Sr. Campos. Su reclamo está en inspección…»
 //    [Usar] la pasa a la caja de texto (se puede corregir) · [Otra] pide otra · [Descartar].
@@ -353,6 +369,14 @@ function CajaCopiloto({ sug, usando, pidiendo, onUsar, onOtra, onDescartar, auto
       )}
       {automatico && sug.error && <p className="mb-1 text-[12px] text-suave dark:text-suave-dark">🤖 {sug.error}</p>}
       <p className="whitespace-pre-wrap text-[13.5px] leading-snug text-titulo dark:text-titulo-dark">{sug.texto}</p>
+      {/* 📌 Lo que la IA va a hacer cuando se mande (avisar a Franco, cargar la gestoría…) */}
+      {sug.tareas?.length > 0 && (
+        <ul className="mt-1.5 flex flex-col gap-0.5 text-[12px] font-medium text-duo-violeta">
+          {sug.tareas.map((t, i) => (
+            <li key={i}>📌 {t.hecho ? t.resultado : `Al mandarla: ${TAREA_NOMBRE[t.tipo] || t.tipo}`}</li>
+          ))}
+        </ul>
+      )}
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={onUsar} className={`${boton} bg-duo-violeta text-white`}>
           <HiCheck className="h-4 w-4" /> Usar

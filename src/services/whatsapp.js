@@ -59,6 +59,12 @@ export const descartarSugerencia = (id) => datos(api.post(`/whatsapp/sugerencias
 //   await devolverALaIA(1, "5491164235336");   → { ok: true, pausada_por_persona: false }
 export const devolverALaIA = (linea, tel) => datos(api.post("/whatsapp/sugerencias/0/devolver/", { linea, tel }));
 
+// 🏛️ Recordatorio de mediación (el día antes, por la línea de Siniestros).
+//   await probarRecordatorioMediacion()   → { ok: ["15:00 · Luciano Galarza (#71) · (prueba) texto libre"], no: [...] }
+export const probarRecordatorioMediacion = () => datos(api.post("/whatsapp/mediaciones/recordar/", { prueba: true }));
+export const estadoPlantillaMediacion = () => datos(api.get("/whatsapp/mediaciones/plantilla/"));
+export const pedirPlantillaMediacion = () => datos(api.post("/whatsapp/mediaciones/plantilla/"));
+
 export const enviarAudio = (linea, tel, blob) => {
   const fd = new FormData();
   fd.append("linea", linea);

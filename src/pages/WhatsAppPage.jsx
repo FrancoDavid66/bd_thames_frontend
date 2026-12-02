@@ -27,7 +27,10 @@ import {
 import ChatsWhatsApp from "../components/whatsapp/ChatsWhatsApp";
 import EstadisticasWhatsApp from "../components/whatsapp/EstadisticasWhatsApp";
 import useDatosVivos, { useAcelerarVivo } from "../hooks/useDatosVivos";
-import { ding, guardarLinea, pedirLineas, pedirResumen, setSonidoActivo, sonidoActivo } from "../services/whatsapp";
+import {
+  ding, estadoPlantillaMediacion, guardarLinea, pedirLineas, pedirPlantillaMediacion, pedirResumen,
+  probarRecordatorioMediacion, setSonidoActivo, sonidoActivo,
+} from "../services/whatsapp";
 
 // 🔔 Prender / apagar el ding de "entró un mensaje" (queda guardado en este navegador).
 function BotonSonido() {
@@ -266,6 +269,68 @@ function Esperando({ c, umbral, onResponder }) {
 
 // ✏️ Ponerle nombre a la línea y decir de qué oficina es.
 //    Ej: «+5491135858428» → nombre «KM39», oficina «KM39».
+// 🏛️ Recordatorio de mediación (línea de Siniestros): estado de la plantilla de Meta y a quién se le recuerda mañana.
+//    Sin plantilla aprobada, solo les llega a los que escribieron en las últimas 24 h (al resto se lo mandás a mano).
+const ESTADO_PLANTILLA = {
+  APPROVED: "✅ aprobada", PENDING: "⏳ en revisión de Meta", REJECTED: "❌ rechazada", NO_EXISTE: "sin pedir", SIN_WABA: "falta el WABA ID",
+};
+
+function MediacionLinea() {
+  const [plantilla, setPlantilla] = useState(null);
+  const [lista, setLista] = useState(null);
+  const [ocupado, setOcupado] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let vivo = true;
+    estadoPlantillaMediacion().then((r) => vivo && setPlantilla(r)).catch(() => vivo && setPlantilla({ estado: "?" }));
+    return () => { vivo = false; };
+  }, []);
+
+  const correr = async (que) => {
+    setOcupado(que);
+    setError("");
+    try {
+      if (que === "plantilla") setPlantilla(await pedirPlantillaMediacion());
+      else setLista(await probarRecordatorioMediacion());
+    } catch (e) {
+      setError(e?.response?.data?.detail || "No se pudo. Probá de nuevo.");
+    } finally {
+      setOcupado("");
+    }
+  };
+
+  const boton = "h-8 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-2.5 text-[12px] font-semibold text-titulo dark:text-titulo-dark disabled:opacity-60";
+  const estado = plantilla?.estado;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-fuchsia-300/60 bg-fuchsia-50/60 dark:bg-fuchsia-950/20 px-3 py-2 text-[12px] text-titulo dark:text-titulo-dark sm:order-last sm:basis-full">
+      <p className="font-semibold">🏛️ Recordatorio de mediación (el día antes, desde las 10:00)</p>
+      <p className="text-suave dark:text-suave-dark">
+        Plantilla de Meta: {estado ? ESTADO_PLANTILLA[estado] || estado : "…"}
+        {estado !== "APPROVED" && " · sin plantilla, solo les llega a los que escribieron en las últimas 24 h."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {estado && !["APPROVED", "PENDING"].includes(estado) && (
+          <button type="button" className={boton} disabled={!!ocupado} onClick={() => correr("plantilla")}>
+            {ocupado === "plantilla" ? "Pidiendo…" : "📨 Pedir la plantilla a Meta"}
+          </button>
+        )}
+        <button type="button" className={boton} disabled={!!ocupado} onClick={() => correr("prueba")}>
+          {ocupado === "prueba" ? "Buscando…" : "👀 ¿A quién se le recuerda mañana?"}
+        </button>
+      </div>
+      {lista && (
+        <ul className="flex flex-col gap-0.5">
+          {!lista.ok?.length && !lista.no?.length && <li className="text-suave dark:text-suave-dark">Mañana no hay audiencias para recordar.</li>}
+          {(lista.ok || []).map((x) => <li key={x}>✅ {x}</li>)}
+          {(lista.no || []).map((x) => <li key={x} className="text-duo-rojo">⚠️ {x}</li>)}
+        </ul>
+      )}
+      {error && <p className="font-medium text-duo-rojo">{error}</p>}
+    </div>
+  );
+}
+
 function EditarLinea({ l, onCerrar, onGuardado }) {
   const [nombre, setNombre] = useState(l.nombre?.startsWith("+") ? "" : l.nombre || "");
   const [oficina, setOficina] = useState("");
@@ -277,6 +342,8 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
   const [auto, setAuto] = useState(false);
   const [autoTels, setAutoTels] = useState("");
   const [autoEspera, setAutoEspera] = useState(5);
+  // 🧠 Lo que la IA tiene que saber de esta línea (ej. la dirección del estudio para la mediación presencial).
+  const [iaInfo, setIaInfo] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -292,6 +359,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
         setAuto(!!actual?.ia_automatica);
         setAutoTels((actual?.ia_auto_tels || []).join(", "));
         setAutoEspera(actual?.ia_auto_espera_min ?? 5);
+        setIaInfo(actual?.ia_info || "");
         setCopilotoListo(r.copiloto_configurado !== false);
       })
       .catch(() => vivo && setError("No se pudieron traer las oficinas."));
@@ -314,6 +382,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
       await guardarLinea(l.id, {
         nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null, copiloto_ia: copiloto,
         ia_automatica: auto, ia_auto_tels: autoTels, ia_auto_espera_min: Number(autoEspera) || 0,
+        ia_info: iaInfo,
       });
       onGuardado();
       onCerrar();
@@ -357,6 +426,15 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
           </div>
         )}
       </div>
+      {(copiloto || auto) && (
+        <label className="text-[12px] font-medium text-suave dark:text-suave-dark sm:order-last sm:basis-full">
+          🧠 Lo que la IA tiene que saber (dirección del estudio, horarios…)
+          <textarea value={iaInfo} onChange={(e) => setIaInfo(e.target.value)} rows={2} maxLength={2000}
+            placeholder="Ej: Estudio Thames: Av. Rivadavia 1234, San Justo. Lunes a viernes de 10 a 18."
+            className={`mt-1 ${campo.replace("h-9 ", "")} py-2`} />
+        </label>
+      )}
+      {(copiloto || auto) && /siniestro/i.test(nombre) && <MediacionLinea />}
       <div className="flex gap-2">
         <button type="button" onClick={onCerrar} className="h-9 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 text-[13px] font-medium text-titulo dark:text-titulo-dark">
           Cancelar

@@ -213,6 +213,85 @@ function FormEvento({ ev, s, onListo, onCancelar }) {
   );
 }
 
+// 🏛️ AUDIENCIA DE MEDIACIÓN (02/12/2026, Franco):
+//   · El día antes, a las 10, THAMES le manda al cliente un recordatorio por WhatsApp (línea Siniestros)
+//     y le pregunta si la hace VIRTUAL o PRESENCIAL. Lo que conteste lo anota la IA acá.
+//   · VIRTUAL → se le pasa el link de la llamada: pegalo acá (Zoom, Meet…). Si falta, a Franco le llega un aviso.
+//   · PRESENCIAL → viene al estudio el día y la hora, con DNI, registro y presupuesto.
+const MODALIDADES = [
+  { id: "", n: "Sin definir" },
+  { id: "VIRTUAL", n: "💻 Virtual" },
+  { id: "PRESENCIAL", n: "🏢 Presencial" },
+];
+
+function CajaMediacion({ s, puedeEditar, onListo }) {
+  const dispatch = useDispatch();
+  const [modalidad, setModalidad] = useState(s.mediacion_modalidad || "");
+  const [link, setLink] = useState(s.mediacion_link || "");
+  const [guardando, setGuardando] = useState(false);
+  const cambio = modalidad !== (s.mediacion_modalidad || "") || link.trim() !== (s.mediacion_link || "");
+  const recordada = s.mediacion_recordada_para && s.mediacion_recordada_para === s.fecha_mediacion;
+
+  const guardar = async () => {
+    const l = link.trim();
+    if (l && !/^https?:\/\/\S+$/i.test(l)) return toast.error("El link tiene que empezar con https://");
+    setGuardando(true);
+    try {
+      const r = await dispatch(patchSiniestro({ id: s.id, cambios: { mediacion_modalidad: modalidad, mediacion_link: l } })).unwrap();
+      toast.success("🏛️ Mediación guardada");
+      onListo?.(r);
+    } catch (e) {
+      toast.error(mensajeDe({ response: { data: e } }, "No se pudo guardar. Probá de nuevo."));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-fuchsia-400/50 bg-fuchsia-50 dark:bg-fuchsia-950/30 px-3 py-2.5 text-fuchsia-900 dark:text-fuchsia-200">
+      <p className="text-[13.5px] font-extrabold">
+        🏛️ Audiencia de mediación: {ddmmaaaa(s.fecha_mediacion)}
+        {s.hora_mediacion ? ` · ${String(s.hora_mediacion).slice(0, 5)} hs` : ""}
+      </p>
+      <p className="text-[12px] opacity-80">
+        {recordada ? "🔔 Ya se le mandó el recordatorio por WhatsApp." : "🔔 El día antes, a las 10, le llega el recordatorio por WhatsApp."}
+        {" "}Si cambia el día, tocá «Mediación» de nuevo.
+      </p>
+      {puedeEditar ? (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <label className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-semibold opacity-80">¿Cómo la hace?</span>
+            <select value={modalidad} onChange={(e) => setModalidad(e.target.value)} className={`${INPUT} sm:w-40`}>
+              {MODALIDADES.map((m) => <option key={m.id} value={m.id}>{m.n}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-[11.5px] font-semibold opacity-80">Link de la llamada (si es virtual)</span>
+            <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://zoom.us/j/…" className={INPUT} maxLength={500} />
+          </label>
+          {cambio && (
+            <button type="button" onClick={guardar} disabled={guardando}
+              className="h-10 rounded-lg bg-fuchsia-600 px-3 text-[13px] font-bold text-white disabled:opacity-50">
+              {guardando ? "Guardando…" : "Guardar"}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-[12.5px] font-semibold">
+          {MODALIDADES.find((m) => m.id === (s.mediacion_modalidad || ""))?.n}
+          {s.mediacion_link ? " · con link cargado" : ""}
+        </p>
+      )}
+      {modalidad === "VIRTUAL" && !link.trim() && (
+        <p className="text-[12px] font-semibold text-duo-rojo">🔗 Falta el link: sin él, la IA solo le puede decir que se lo mandamos.</p>
+      )}
+      {modalidad === "PRESENCIAL" && (
+        <p className="text-[12px] opacity-80">Viene al estudio el día y la hora, con DNI, registro y presupuesto del taller.</p>
+      )}
+    </div>
+  );
+}
+
 // Los campos del formulario «Editar montos».
 const CAMPOS = [
   ["monto_reclamado", "Reclamado", "fecha_presentacion", "Presentado el"],
@@ -571,16 +650,8 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
         </div>
       )}
 
-      {/* 🏛️ La audiencia de mediación (18/11) */}
-      {s.fecha_mediacion && (
-        <div className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-50 dark:bg-fuchsia-950/30 px-3 py-2.5 text-fuchsia-900 dark:text-fuchsia-200">
-          <p className="text-[13.5px] font-extrabold">
-            🏛️ Audiencia de mediación: {ddmmaaaa(s.fecha_mediacion)}
-            {s.hora_mediacion ? ` · ${String(s.hora_mediacion).slice(0, 5)} hs` : ""}
-          </p>
-          <p className="mt-0.5 text-[12px] opacity-80">El cliente ve el día en su portal. Si cambia, tocá «Mediación» de nuevo.</p>
-        </div>
-      )}
+      {/* 🏛️ La audiencia de mediación (18/11) + virtual / presencial y el link (02/12) */}
+      {s.fecha_mediacion && <CajaMediacion s={s} puedeEditar={puedeEditar} onListo={onCambio} />}
 
       {/* 🛡️ Qué se reclama, N° de siniestro y el tercero */}
       <DatosReclamo s={s} puedeEditar={puedeEditar} onListo={onCambio} />
