@@ -33,8 +33,7 @@ import {
 
 import {
   descartarSugerencia, enviarArchivo, enviarAudio, enviarTexto, pedirConversaciones, pedirHilo, pedirSugerencia,
-  pesoLindo, prepararAdjunto, urlMedia,
-} from "../../services/whatsapp";
+  pesoLindo, prepararAdjunto, urlMedia, devolverALaIA } from "../../services/whatsapp";
 import useDatosVivos from "../../hooks/useDatosVivos";
 import { disponible as vivoDisponible } from "../../services/vivo";
 
@@ -371,6 +370,22 @@ function CajaCopiloto({ sug, usando, pidiendo, onUsar, onOtra, onDescartar, auto
   );
 }
 
+// 🤖 Atendió una persona → la IA se queda callada 2 h en este chat (para no pisarla).
+//    «Devolver a la IA» = «terminé, que siga ella». Ej: Mica contesta, cierra y toca el botón.
+function AvisoPausaIA({ onDevolver, devolviendo }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-duo-violeta/30 bg-duo-violeta-soft/60 dark:bg-[var(--color-duo-violeta-soft-dark,#2a2040)] px-3 py-2" data-copiloto="pausa">
+      <span className="flex-1 text-[12.5px] text-titulo dark:text-titulo-dark">
+        🤖 La IA está en pausa en este chat porque contestó una persona.
+      </span>
+      <button type="button" onClick={onDevolver} disabled={devolviendo}
+        className="inline-flex h-8 items-center gap-1 rounded-lg bg-duo-violeta px-2.5 text-[12px] font-semibold text-white disabled:opacity-60">
+        {devolviendo ? "Devolviendo…" : "🤖 Devolver a la IA"}
+      </button>
+    </div>
+  );
+}
+
 export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
   const [lista, setLista] = useState({ lineas: [], conversaciones: [] });
   const [busqueda, setBusqueda] = useState("");
@@ -452,6 +467,20 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
       setAviso(e?.response?.data?.detail || "No se pudo pedir la sugerencia.");
     } finally {
       setPidiendo(false);
+    }
+  };
+  const [devolviendo, setDevolviendo] = useState(false);
+  const devolver = async () => {
+    if (!abierto || devolviendo) return;
+    setDevolviendo(true);
+    setAviso("");
+    try {
+      await devolverALaIA(abierto.linea, abierto.tel);
+      await cargarHilo();
+    } catch (e) {
+      setAviso(e?.response?.data?.detail || "No se pudo devolver el chat a la IA.");
+    } finally {
+      setDevolviendo(false);
     }
   };
   const descartar = async () => {
@@ -810,6 +839,9 @@ export default function ChatsWhatsApp({ inicial = null, soloLineas = null }) {
 
             <footer className="border-t border-linea dark:border-linea-dark p-2.5">
               {aviso && <p className="mb-2 rounded-lg bg-duo-rojo-soft dark:bg-[var(--color-duo-rojo-soft-dark)] px-3 py-2 text-[12px] font-medium text-duo-rojo">{aviso}</p>}
+              {hilo?.copiloto?.pausada_por_persona && ventanaAbierta && !grab.grabando && (
+                <AvisoPausaIA onDevolver={devolver} devolviendo={devolviendo} />
+              )}
               {hilo?.copiloto?.activo && ventanaAbierta && !grab.grabando && !adjuntos.length && (
                 <CajaCopiloto
                   automatico={!!hilo?.copiloto?.automatico}

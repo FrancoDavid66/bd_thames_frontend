@@ -55,6 +55,9 @@ export const enviarTexto = (linea, tel, texto, sugerencia = null) =>
 //   await descartarSugerencia(7);
 export const pedirSugerencia = (linea, tel) => datos(api.post("/whatsapp/sugerencias/", { linea, tel }));
 export const descartarSugerencia = (id) => datos(api.post(`/whatsapp/sugerencias/${id}/descartar/`));
+// 🤖 Terminé de atender: la IA vuelve a contestar sola en este chat.
+//   await devolverALaIA(1, "5491164235336");   → { ok: true, pausada_por_persona: false }
+export const devolverALaIA = (linea, tel) => datos(api.post("/whatsapp/sugerencias/0/devolver/", { linea, tel }));
 
 export const enviarAudio = (linea, tel, blob) => {
   const fd = new FormData();
