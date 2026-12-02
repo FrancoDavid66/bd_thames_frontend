@@ -29,7 +29,8 @@ import EstadisticasWhatsApp from "../components/whatsapp/EstadisticasWhatsApp";
 import useDatosVivos, { useAcelerarVivo } from "../hooks/useDatosVivos";
 import {
   ding, estadoPlantillaMediacion, guardarLinea, pedirLineas, pedirPlantillaMediacion, pedirResumen,
-  mediacionesProximas, probarMediacionConMiCelular, probarRecordatorioMediacion, setSonidoActivo, sonidoActivo,
+  mediacionesProximas, probarMediacionConMiCelular, probarRecordatorioMediacion, probarSiniestroConMiCelular,
+  setSonidoActivo, siniestrosNuevos, sonidoActivo,
 } from "../services/whatsapp";
 
 // 🔔 Prender / apagar el ding de "entró un mensaje" (queda guardado en este navegador).
@@ -366,6 +367,70 @@ function MediacionLinea() {
   );
 }
 
+// 🚗 Siniestro nuevo: la oficina lo carga → «Denuncia recibida» a la oficina + la IA le escribe al cliente.
+//    Acá se ve a quién se le escribió y se prueba con tu celular (hacés de cliente de ese siniestro).
+const ESTADO_SEGUIMIENTO = { CONTACTADO: "✅", NO_SE_PUDO: "⚠️", PRUEBA: "🧪" };
+
+function SiniestrosNuevosLinea() {
+  const [lista, setLista] = useState(null);
+  const [numero, setNumero] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [probado, setProbado] = useState("");
+  const [error, setError] = useState("");
+
+  const cargar = () => siniestrosNuevos().then((r) => setLista(r.seguimientos || [])).catch(() => setLista([]));
+  useEffect(() => { cargar(); }, []);
+
+  const probar = async () => {
+    setOcupado(true);
+    setError("");
+    setProbado("");
+    try {
+      const r = await probarSiniestroConMiCelular(Number(numero));
+      setProbado(r.estado === "CONTACTADO"
+        ? `📲 Te llegó al +${r.telefono}. Contestá «1» y mandá fotos como si fueras el cliente.`
+        : `⚠️ ${r.detalle}`);
+      cargar();
+    } catch (e) {
+      setError(e?.response?.data?.detail || "No se pudo. Probá de nuevo.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const boton = "h-8 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-2.5 text-[12px] font-semibold text-titulo dark:text-titulo-dark disabled:opacity-60";
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-sky-300/60 bg-sky-50/60 dark:bg-sky-950/20 px-3 py-2 text-[12px] text-titulo dark:text-titulo-dark sm:order-last sm:basis-full">
+      <p className="font-semibold">🚗 Siniestros nuevos: la IA le pide al cliente lo que falta</p>
+      <p className="text-suave dark:text-suave-dark">
+        Cuando una oficina carga un siniestro: a la oficina le llega «Denuncia recibida» y la IA le escribe al cliente.
+        Las fotos que manda se guardan solas en el siniestro.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, ""))} inputMode="numeric"
+          placeholder="N° de siniestro (ej. 66)"
+          className="h-8 w-44 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-2 text-[12px]" />
+        <button type="button" className={boton} disabled={!numero || ocupado} onClick={probar}>
+          {ocupado ? "Mandando…" : "📲 Probar con mi celular"}
+        </button>
+      </div>
+      {probado && <p className="font-medium text-duo-verde">{probado}</p>}
+      {error && <p className="font-medium text-duo-rojo">{error}</p>}
+      {lista?.length > 0 && (
+        <ul className="flex flex-col gap-0.5">
+          {lista.slice(0, 6).map((x) => (
+            <li key={x.id} className="truncate">
+              {ESTADO_SEGUIMIENTO[x.estado] || "•"} {x.creado} · #{x.siniestro} {x.cliente || "Sin nombre"}
+              {x.oficina ? ` · ${x.oficina}` : ""} · {x.detalle}
+              {x.archivos ? ` · 📎 ${x.archivos}` : ""}{x.terminado ? " · 📋 resumen enviado" : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function EditarLinea({ l, onCerrar, onGuardado }) {
   const [nombre, setNombre] = useState(l.nombre?.startsWith("+") ? "" : l.nombre || "");
   const [oficina, setOficina] = useState("");
@@ -470,6 +535,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
         </label>
       )}
       {(copiloto || auto) && /siniestro/i.test(nombre) && <MediacionLinea />}
+      {(copiloto || auto) && /siniestro/i.test(nombre) && <SiniestrosNuevosLinea />}
       <div className="flex gap-2">
         <button type="button" onClick={onCerrar} className="h-9 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 text-[13px] font-medium text-titulo dark:text-titulo-dark">
           Cancelar

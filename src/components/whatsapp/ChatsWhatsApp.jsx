@@ -189,9 +189,10 @@ function Tildes({ m }) {
 
 function Burbuja({ m }) {
   const mio = m.direccion === "SALIENTE";
-  // 🔔 recordatorio = lo mandó THAMES solo (ej. mediación de mañana) · 📲 aviso = aviso de la IA a Franco.
+  // 🔔 recordatorio = lo mandó THAMES solo (ej. mediación de mañana) · 📲 aviso = aviso de la IA a Franco
+  // 🚗 contacto = THAMES le escribió al cliente porque la oficina cargó su siniestro.
   const quien = !mio ? "" : m.ia ? "🤖 IA" : m.tipo === "recordatorio" ? "🔔 Recordatorio" : m.tipo === "aviso" ? "📲 Aviso de la IA"
-    : m.origen === "APP" ? "celu" : m.enviado_por ? `THAMES · ${m.enviado_por}` : "THAMES";
+    : m.tipo === "contacto" ? "🚗 Siniestro nuevo" : m.origen === "APP" ? "celu" : m.enviado_por ? `THAMES · ${m.enviado_por}` : "THAMES";
   const conMedia = m.tiene_media && ["audio", "image", "sticker", "video", "document"].includes(m.tipo);
   let textoVisible = conMedia && /^\[(Audio|Imagen|Sticker|Video|Documento)\]/.test(m.texto) ? m.texto.replace(/^\[[^\]]+\]\s*/, "") : m.texto;
   if (conMedia && m.media_nombre && textoVisible === m.media_nombre) textoVisible = ""; // el nombre ya está en la tarjeta
@@ -309,6 +310,7 @@ const TAREA_NOMBRE = {
   mediacion: "anota si la mediación es virtual o presencial",
   gestoria: "carga la gestoría y se la deriva a la gestora",
   legal: "carga la consulta legal para el abogado",
+  datos_siniestro: "anota en el siniestro lo que contó el cliente",
 };
 
 // ✨ COPILOTO: la IA (n8n) propone la respuesta; la persona la usa, la cambia o la descarta.

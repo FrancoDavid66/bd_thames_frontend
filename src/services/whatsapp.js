@@ -70,6 +70,12 @@ export const pedirPlantillaMediacion = () => datos(api.post("/whatsapp/mediacion
 export const mediacionesProximas = () => datos(api.get("/whatsapp/mediaciones/proximas/"));
 export const probarMediacionConMiCelular = (siniestro) => datos(api.post("/whatsapp/mediaciones/probar/", { siniestro }));
 
+// 🚗 Siniestro nuevo → la IA le escribe al cliente y le pide lo que falta (whatsapp/siniestro_nuevo.py).
+//   await siniestrosNuevos()               → { seguimientos: [{ siniestro, cliente, estado, detalle, archivos, terminado, creado }] }
+//   await probarSiniestroConMiCelular(66)  → el primer mensaje te llega a vos: hacés de cliente de ESE siniestro
+export const siniestrosNuevos = () => datos(api.get("/whatsapp/siniestros-nuevos/"));
+export const probarSiniestroConMiCelular = (siniestro) => datos(api.post("/whatsapp/siniestros-nuevos/", { siniestro }));
+
 export const enviarAudio = (linea, tel, blob) => {
   const fd = new FormData();
   fd.append("linea", linea);
