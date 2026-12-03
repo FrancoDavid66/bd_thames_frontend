@@ -32,6 +32,7 @@ import { eventoReclamo, patchSiniestro } from "../../store/slices/siniestrosSlic
 import { invalidarCacheSiniestrosCliente } from "../../hooks/useSiniestrosCliente";
 import { mensajeDe } from "../planilla/planillaUtils";
 import { linkWhatsAppOElegir, plata } from "../gestoria/gestoriaUtils";
+import { ASISTENTE_WHATSAPP } from "../../config/asistente";
 
 // Los botones, en orden (monto: pide plata · obligatorio: no se guarda sin monto).
 export const EVENTOS = [
@@ -253,10 +254,12 @@ function CajaMediacion({ s, puedeEditar, onListo }) {
         🏛️ Audiencia de mediación: {ddmmaaaa(s.fecha_mediacion)}
         {s.hora_mediacion ? ` · ${String(s.hora_mediacion).slice(0, 5)} hs` : ""}
       </p>
-      <p className="text-[12px] opacity-80">
-        {recordada ? "🔔 Ya se le mandó el recordatorio por WhatsApp." : "🔔 El día antes, a las 10, le llega el recordatorio por WhatsApp."}
-        {" "}Si cambia el día, tocá «Mediación» de nuevo.
-      </p>
+      {ASISTENTE_WHATSAPP && (
+        <p className="text-[12px] opacity-80">
+          {recordada ? "🔔 Ya se le mandó el recordatorio por WhatsApp." : "🔔 El día antes, a las 10, le llega el recordatorio por WhatsApp."}
+          {" "}Si cambia el día, tocá «Mediación» de nuevo.
+        </p>
+      )}
       {puedeEditar ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <label className="flex flex-col gap-1">
@@ -282,7 +285,7 @@ function CajaMediacion({ s, puedeEditar, onListo }) {
           {s.mediacion_link ? " · con link cargado" : ""}
         </p>
       )}
-      {modalidad === "VIRTUAL" && !link.trim() && (
+      {ASISTENTE_WHATSAPP && modalidad === "VIRTUAL" && !link.trim() && (
         <p className="text-[12px] font-semibold text-duo-rojo">🔗 Falta el link: sin él, la IA solo le puede decir que se lo mandamos.</p>
       )}
       {modalidad === "PRESENCIAL" && (

@@ -27,6 +27,7 @@ import {
 import ChatsWhatsApp from "../components/whatsapp/ChatsWhatsApp";
 import EstadisticasWhatsApp from "../components/whatsapp/EstadisticasWhatsApp";
 import useDatosVivos, { useAcelerarVivo } from "../hooks/useDatosVivos";
+import { ASISTENTE_WHATSAPP } from "../config/asistente";
 import {
   ding, estadoPlantillaMediacion, guardarLinea, pedirLineas, pedirPlantillaMediacion, pedirResumen,
   mediacionesProximas, probarMediacionConMiCelular, probarRecordatorioMediacion, probarSiniestroConMiCelular,
@@ -438,6 +439,8 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
   // ✨ Copiloto: la IA (n8n) sugiere respuestas en los chats de esta línea.
   const [copiloto, setCopiloto] = useState(false);
   const [copilotoListo, setCopilotoListo] = useState(true);
+  // 🔌 Asistente virtual apagado (02/12/2026): no se muestran los controles de la IA.
+  const [asistente, setAsistente] = useState(ASISTENTE_WHATSAPP);
   // 🤖 Piloto automático: la IA contesta sola (por ahora, solo a los números de prueba).
   const [auto, setAuto] = useState(false);
   const [autoTels, setAutoTels] = useState("");
@@ -461,6 +464,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
         setAutoEspera(actual?.ia_auto_espera_min ?? 5);
         setIaInfo(actual?.ia_info || "");
         setCopilotoListo(r.copiloto_configurado !== false);
+        setAsistente(ASISTENTE_WHATSAPP && r.asistente_prendido !== false);
       })
       .catch(() => vivo && setError("No se pudieron traer las oficinas."));
     return () => { vivo = false; };
@@ -479,11 +483,11 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
     setGuardando(true);
     setError("");
     try {
-      await guardarLinea(l.id, {
-        nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null, copiloto_ia: copiloto,
-        ia_automatica: auto, ia_auto_tels: autoTels, ia_auto_espera_min: Number(autoEspera) || 0,
-        ia_info: iaInfo,
-      });
+      const datosIA = asistente ? {
+        copiloto_ia: copiloto, ia_automatica: auto, ia_auto_tels: autoTels,
+        ia_auto_espera_min: Number(autoEspera) || 0, ia_info: iaInfo,
+      } : {};
+      await guardarLinea(l.id, { nombre: nombre.trim(), oficina: oficina ? Number(oficina) : null, ...datosIA });
       onGuardado();
       onCerrar();
     } catch (err) {
@@ -507,6 +511,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
           {oficinas.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
         </select>
       </label>
+      {asistente && (<>
       <label className="flex items-center gap-2 text-[12px] font-medium text-suave dark:text-suave-dark sm:pb-2" title={copilotoListo ? "La IA escribe la respuesta; la persona la revisa y la envía." : "Falta la clave de la IA: ANTHROPIC_API_KEY en Railway (servicio web → Variables)."}>
         <input type="checkbox" checked={copiloto} onChange={(e) => setCopiloto(e.target.checked)} className="h-4 w-4 accent-[var(--color-duo-azul,#1cb0f6)]" />
         ✨ Copiloto IA{!copilotoListo && <span className="text-duo-amarillo"> (falta la clave de la IA)</span>}
@@ -536,6 +541,7 @@ function EditarLinea({ l, onCerrar, onGuardado }) {
       )}
       {(copiloto || auto) && /siniestro/i.test(nombre) && <MediacionLinea />}
       {(copiloto || auto) && /siniestro/i.test(nombre) && <SiniestrosNuevosLinea />}
+      </>)}
       <div className="flex gap-2">
         <button type="button" onClick={onCerrar} className="h-9 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 text-[13px] font-medium text-titulo dark:text-titulo-dark">
           Cancelar
