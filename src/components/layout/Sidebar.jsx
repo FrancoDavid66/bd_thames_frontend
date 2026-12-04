@@ -14,6 +14,7 @@ import { ICON_MAP, buildMenuGroups } from "./menuData";
 // 🧠 Memoria de los acordeones (arrancan cerrados; recuerda si el usuario los abre)
 import { useAccordionPrefs } from "../../hooks/useMenuPrefs";
 import useNuevo, { PillNuevo } from "./useNuevo";
+import { veMediaciones } from "../../services/mediaciones";
 
 // 🎨 UN SOLO acento (azul) para lo activo. Antes cada sección tenía su
 //    propio color (azul/violeta/verde/amarillo a la vez) — se veía
@@ -54,6 +55,8 @@ export default function Sidebar({
   const isVendedor = user?.perfil?.rol === "VENDEDOR";
   // 🚗 26/11/2026: Gestoría se unió a Consultas → la sección vieja queda SOLO para el admin (archivo y gestorías).
   const veGestoria = user?.perfil?.rol === "ADMIN";
+  // 🏛️ Mediaciones: admin y la gente de 5 Esquinas (ahí se hacen las audiencias).
+  const veMediacionesMenu = veMediaciones(user);
   const solTotal = (Number(solPendienteAlta) || 0) + (Number(solPendienteEnvio) || 0);
 
   const oficinaNombre = user?.perfil?.oficina_nombre || "Sucursal";
@@ -63,8 +66,9 @@ export default function Sidebar({
       isAdmin, isVendedor, solTotal, renovacionesPendientes,
       cuponVencidas, bajasPendientes, serviciosAlertas, siniestrosAbiertos,
       controlDiarioPendientes, gestoriaDemorados, veGestoria, legalesAlertas, whatsappEsperando, quejasNuevas,
+      veMediaciones: veMediacionesMenu,
     }),
-    [isAdmin, isVendedor, solTotal, renovacionesPendientes, cuponVencidas, bajasPendientes, serviciosAlertas, siniestrosAbiertos, controlDiarioPendientes, gestoriaDemorados, veGestoria, legalesAlertas, whatsappEsperando, quejasNuevas]
+    [isAdmin, isVendedor, solTotal, renovacionesPendientes, cuponVencidas, bajasPendientes, serviciosAlertas, siniestrosAbiertos, controlDiarioPendientes, gestoriaDemorados, veGestoria, legalesAlertas, whatsappEsperando, quejasNuevas, veMediacionesMenu]
   );
 
   // 🧠 Acordeones con memoria: arrancan CERRADOS. Si el usuario abre uno, se

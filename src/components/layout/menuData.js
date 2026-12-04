@@ -11,6 +11,7 @@ import {
   HiBan, HiCash, HiReceiptTax,
   HiShieldCheck, HiCog, HiViewGrid, HiStar,
   HiPencilAlt, HiCalculator, HiCamera, HiChatAlt2, HiTruck, HiQuestionMarkCircle, HiEmojiHappy,
+  HiLibrary,
 } from "react-icons/hi";
 // 🎮 Ícono del minijuego (Heroicons v1 no trae un joystick)
 import { FaGamepad, FaWhatsapp } from "react-icons/fa";
@@ -27,6 +28,7 @@ export const ICON_MAP = {
   consulta: HiQuestionMarkCircle, // 💬 23/11/2026: «Consultas» (antes «Legales»)
   whatsapp: FaWhatsapp,            // 📲 24/11/2026: panel de WhatsApp (YCloud)
   atencion: HiEmojiHappy,          // ⭐ 25/11/2026: opiniones y quejas de los clientes
+  mediacion: HiLibrary,            // 🏛️ 04/12/2026: agenda de mediaciones (se hacen en 5 Esquinas)
 };
 
 // 🎨 Color por SECCIÓN — tokens REALES de tu index.css (@theme duo-*).
@@ -96,6 +98,7 @@ export function buildMenuGroups({
   legalesAlertas = 0,            // ⚖️ casos legales con fecha vencida sin marcar o demorados (30 días)
   whatsappEsperando = 0,         // 💬 clientes que escribieron y esperan respuesta (solo admin)
   quejasNuevas = 0,              // ⭐ quejas de clientes sin leer (solo admin)
+  veMediaciones = false,         // 🏛️ agenda de mediaciones: admin y 5 Esquinas (ahí se hacen)
 }) {
   if (isVendedor) {
     return [{
@@ -142,6 +145,8 @@ export function buildMenuGroups({
         // 📲 WhatsApp (YCloud): panel y chats. Solo admin.
         ...(isAdmin ? [{ to: "/whatsapp", label: "WhatsApp", icon: "whatsapp", badge: whatsappEsperando, tone: "rojo", nuevo: "2026-12-08" }] : []),
         { to: "/siniestros", label: "Siniestros", icon: "doc", badge: siniestrosAbiertos, tone: "rojo" },
+        // 🏛️ Mediaciones: la agenda de audiencias (todas se hacen en 5 Esquinas).
+        ...(veMediaciones ? [{ to: "/mediaciones", label: "Mediaciones", icon: "mediacion", nuevo: "2026-12-18" }] : []),
         // 💬 Consultas (antes «Legales»): consulta rápida, casos, turnos con el abogado y "Cargar una denuncia"
         //    (badge = vencidas + demorados + para llamar).
         // ✨ nuevo: "AAAA-MM-DD" → brilla con el cartel «NUEVO» hasta esa fecha (o hasta que la persona entra).

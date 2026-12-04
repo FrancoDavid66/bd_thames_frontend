@@ -25,6 +25,7 @@ import {
 } from "./menuData";
 import { useEsEscritorio } from "../../hooks/useMediaQuery";
 import useNuevo from "./useNuevo";
+import { veMediaciones } from "../../services/mediaciones";
 
 // 🎨 Mismo criterio que el Sidebar: UN SOLO acento (azul) para todo lo
 //    interactivo, en vez de un color distinto por tab/sección/acceso
@@ -62,6 +63,8 @@ export default function FooterNav({
   const isVendedor = user?.perfil?.rol === "VENDEDOR";
   // 🚗 26/11/2026: Gestoría se unió a Consultas → la sección vieja queda SOLO para el admin (archivo y gestorías).
   const veGestoria = user?.perfil?.rol === "ADMIN";
+  // 🏛️ Mediaciones: admin y la gente de 5 Esquinas (ahí se hacen las audiencias).
+  const veMediacionesMenu = veMediaciones(user);
   const solTotal = (Number(solPendienteAlta) || 0) + (Number(solPendienteEnvio) || 0);
 
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -92,8 +95,9 @@ export default function FooterNav({
       isAdmin, isVendedor, solTotal, renovacionesPendientes,
       cuponVencidas, bajasPendientes, serviciosAlertas, siniestrosAbiertos,
       gestoriaDemorados, veGestoria, legalesAlertas, whatsappEsperando, quejasNuevas,
+      veMediaciones: veMediacionesMenu,
     }),
-    [isAdmin, isVendedor, solTotal, renovacionesPendientes, cuponVencidas, bajasPendientes, serviciosAlertas, siniestrosAbiertos, gestoriaDemorados, veGestoria, legalesAlertas, whatsappEsperando, quejasNuevas]
+    [isAdmin, isVendedor, solTotal, renovacionesPendientes, cuponVencidas, bajasPendientes, serviciosAlertas, siniestrosAbiertos, gestoriaDemorados, veGestoria, legalesAlertas, whatsappEsperando, quejasNuevas, veMediacionesMenu]
   );
 
   // Badges totales por RUTA (para pintar el puntito en un tab si corresponde)

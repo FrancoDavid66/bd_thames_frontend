@@ -102,6 +102,10 @@ function TiraModulos({ abiertos }) {
             <span className="rounded-full bg-duo-rojo px-1.5 text-[11px] font-extrabold leading-5 text-white tabular-nums">{abiertos}</span>
           ) : null}
         </NavLink>
+        {/* 🏛️ 04/12/2026: la agenda de mediaciones (se hacen en 5 Esquinas) */}
+        <NavLink to="/mediaciones" className={clase}>
+          🏛️ Mediaciones
+        </NavLink>
         <span className="flex-1" />
         {enReclamos && (
           <button

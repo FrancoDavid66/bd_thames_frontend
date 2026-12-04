@@ -56,6 +56,8 @@ const WhatsAppPage = lazyConReintento(() => import("./pages/WhatsAppPage"));
 const AtencionPage = lazyConReintento(() => import("./pages/AtencionPage"));
 // 📊 Uso de la app (solo admin) + el registro automático de qué secciones se usan.
 const UsoAppPage = lazyConReintento(() => import("./pages/UsoAppPage"));
+// 🏛️ Agenda de mediaciones (04/12/2026): se hacen en 5 Esquinas
+const MediacionesPage = lazyConReintento(() => import("./pages/MediacionesPage"));
 // 🚀 Thunk de contadores
 import { fetchContadoresServicios } from "./store/slices/serviciosSlice";
 import { invalidarCachesVivo } from "./store/slices/pagosSlice";
@@ -63,6 +65,7 @@ import { invalidarCacheSiniestrosCliente } from "./hooks/useSiniestrosCliente";
 import { invalidarCacheAlertasCliente } from "./hooks/useAlertasCliente";
 import { ding, pedirPendientes as pedirWhatsAppPendientes, prepararSonido, sonidoActivo } from "./services/whatsapp";
 import { contarQuejasNuevas } from "./services/opiniones";
+import { veMediaciones } from "./services/mediaciones";
 
 // 🚀 NUEVA APP: COTIZACIONES
 const CotizacionesPage = lazyConReintento(() => import("./pages/CotizacionesPage"));
@@ -749,6 +752,7 @@ function App() {
           <Routes>
             <Route path="/legales/*" element={<LegalesPage />} />
             {!esEscribana && !esGestor && <Route path="/siniestros" element={<SiniestrosPage />} />}
+            {!esEscribana && !esGestor && <Route path="/mediaciones" element={<MediacionesPage />} />}
             <Route path="*" element={<InicioAbogado />} />
           </Routes>
         </Suspense>
@@ -849,6 +853,12 @@ function App() {
                 />
 
                 <Route path="/siniestros" element={<SiniestrosPage />} />
+
+                {/* 🏛️ MEDIACIONES: la agenda de audiencias (admin y 5 Esquinas, ahí se hacen) */}
+                <Route
+                  path="/mediaciones"
+                  element={veMediaciones(user) ? <MediacionesPage /> : <Navigate to="/" replace />}
+                />
 
                 {/* ⚖️ LEGALES: hoy, tablero, cargar una denuncia, pedir turno, ficha, abogados… */}
                 <Route path="/legales/*" element={<LegalesPage />} />
