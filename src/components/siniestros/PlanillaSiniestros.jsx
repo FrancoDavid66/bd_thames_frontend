@@ -46,6 +46,12 @@
 //     reclamado / ofrecido), lo atrasado primero y el panel abre en «Reclamo». No carga, no
 //     edita todo, no borra y no ve la póliza ni el portal del cliente.
 //   · La bitácora dice quién anotó cada cosa (autor).
+// 🆕 11/12/2026: dos estados nuevos.
+//   · «Nuevo · sin contactar» (SIN_CONTACTAR, rosa): así nace todo siniestro (oficina o portal). Si lleva más
+//     de 24 h sale en «Para hoy». Al sacarlo de ahí, el servidor anota solo quién lo contactó y cuándo.
+//   · «Sin respuesta del asegurado» (SIN_RESPUESTA, gris): el cliente no contesta. No se le escribe más
+//     (salvo que él escriba) y no cuenta como atrasado.
+//   Los dos están en «Pasar a…», en los grupos de «Todos» y en el filtro «Estado».
 // props: onEditar(s), onBorrar(s), isWebAdmin, esAbogado, abogados ([{id, nombre}])
 //        (el «Nuevo siniestro» está arriba, en la página)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -221,11 +227,25 @@ async function copiar(texto) {
   }
 }
 // 🏛️ 18/11: «En mediación» (pedido de Maxi) va entre la inspección y «Por cobrar».
-const CAMINO = ["PENDIENTE", "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION", "CERRADO"];
+// 🆕 11/12: «Nuevo · sin contactar» va primero. «Sin respuesta» es un costado de «Faltan papeles»
+//    (no está en el camino: para avanzar o volver cuenta como «Faltan papeles»).
+const CAMINO = ["SIN_CONTACTAR", "PENDIENTE", "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION", "CERRADO"];
+const SIN_RESPUESTA = "SIN_RESPUESTA";
+const lugar = (e) => CAMINO.indexOf(e === SIN_RESPUESTA ? "PENDIENTE" : e);
+// Cómo se ordenan los grupos en «Todos» (Sin respuesta, al lado de Faltan papeles).
+const ORDEN_GRUPOS = ["SIN_CONTACTAR", "PENDIENTE", SIN_RESPUESTA, "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION"];
 const DIAS_QUIETO = 15;
+const HORAS_SIN_CONTACTAR = 24;
+
+/** Horas desde que lo cargaron. Ej: cargado ayer a esta hora → 24. */
+const horasDesde = (v) => (v ? Math.floor((Date.now() - new Date(v).getTime()) / 3600000) : 0);
 
 const ESTADOS = {
+  // 🆕 11/12: recién cargado, nadie habló con el asegurado todavía.
+  SIN_CONTACTAR: { n: "Nuevo · sin contactar", c: "#e11d48" },
   PENDIENTE: { n: "Faltan papeles", c: "#d97706" },
+  // 🆕 11/12: el asegurado no contesta (no se le escribe más, salvo que él escriba).
+  SIN_RESPUESTA: { n: "Sin respuesta del asegurado", c: "#64748b" },
   DENUNCIADO: { n: "Denunciado en la compañía", c: "#2563eb" },
   // ⚖️ 17/11: el reclamo ya se presentó en la compañía del tercero.
   PRESENTADO: { n: "Reclamo presentado", c: "#4f46e5" },
@@ -387,7 +407,9 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       const nombre = base.includes(",") ? base.split(",")[1] : base;
       return primerNombre(nombre) || "el cliente";
     };
-    const quieto = (s) => s.estado !== "CERRADO" && diasDesde(s.fecha_modificacion || s.fecha_creacion) >= DIAS_QUIETO;
+    // «Sin respuesta del asegurado» no cuenta como atrasado (se espera a que él escriba).
+    const quieto = (s) =>
+      s.estado !== "CERRADO" && s.estado !== SIN_RESPUESTA && diasDesde(s.fecha_modificacion || s.fecha_creacion) >= DIAS_QUIETO;
     const askDe = (est, s) => {
       if (est === "DENUNCIADO")
         return [{ k: "reclamo", t: "linea", l: "¿Qué N° de reclamo te dio la compañía?", ayuda: "Si todavía no te lo dieron, dejalo vacío", opcional: true, def: s.nro_reclamo_cia || "" }];
@@ -419,7 +441,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       error,
       recargar,
       estados: ESTADOS,
-      grupos: [...CAMINO.filter((e) => e !== "CERRADO").map((e) => ({ id: e, n: ESTADOS[e].n, c: ESTADOS[e].c })), { id: "fin", n: "Terminados", c: ESTADOS.CERRADO.c, ic: "🏁" }],
+      grupos: [...ORDEN_GRUPOS.map((e) => ({ id: e, n: ESTADOS[e].n, c: ESTADOS[e].c })), { id: "fin", n: "Terminados", c: ESTADOS.CERRADO.c, ic: "🏁" }],
       estadoDe: (s) => (s.estado === "CERRADO" ? "fin" : s.estado),
       etiquetaEstado: (s) => ESTADOS[s.estado]?.n || s.estado_label || s.estado,
       colorEstado: (s) => ESTADOS[s.estado]?.c,
@@ -440,7 +462,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
           esAbogado && s.nuevo_para_abogado && { txt: "🆕 Nuevo", tono: "azul" },
           s.estado !== "CERRADO" && !s.fotos_count && { txt: "Sin fotos", tono: "ambar" },
           // 18/11: con abogado y todavía sin presentar no hay N° de reclamo: no se marca (era ruido).
-          s.estado !== "PENDIENTE" && s.estado !== "CERRADO" && !s.nro_reclamo_cia && !antesDePresentar(s) && { txt: "Sin N° de reclamo", tono: "ambar" },
+          !["SIN_CONTACTAR", "PENDIENTE", SIN_RESPUESTA, "CERRADO"].includes(s.estado) && !s.nro_reclamo_cia && !antesDePresentar(s) && { txt: "Sin N° de reclamo", tono: "ambar" },
         ].filter(Boolean),
       columnas: esAbogado
         ? [
@@ -527,6 +549,8 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         [s.caratula, s.cliente_label, s.cliente_dni, s.poliza_label, s.patente, s.nro_reclamo_cia, s.marca_auto, s.modelo_auto, `#${s.id}`, s.tercero_nombre, s.tercero_patente, s.tercero_compania, RECLAMA[s.quien_reclama]?.n, s.oficina_nombre, s.abogado_nombre].filter(Boolean).join(" "),
       buscarPh: "Buscar cliente, patente o reclamo",
       filtros: [
+        // 🆕 11/12: filtro por estado (ej. «Nuevo · sin contactar» o «Sin respuesta del asegurado»).
+        { id: "estado", etiqueta: "Estado", opciones: [...ORDEN_GRUPOS, "CERRADO"].map((e) => [e, ESTADOS[e].n]), pasa: (s, v) => s.estado === v },
         { id: "tipo", etiqueta: "Qué pasó", opciones: Object.entries(TIPO).map(([k, v]) => [k, v.n]), pasa: (s, v) => s.responsabilidad === v },
         {
           id: "reclama",
@@ -554,6 +578,9 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         // ⚖️ El abogado: el próximo paso del reclamo (el mismo que ve el cliente).
         if (esAbogado) return s.estado === "CERRADO" ? "Terminado." : s.proximo_paso || "Cargá el próximo movimiento.";
         const tuc = s.quien_reclama === "TUVEUNCHOQUE";
+        // 🆕 11/12: primero, hablar con el asegurado.
+        if (s.estado === "SIN_CONTACTAR") return `Contactar a ${clienteDe(s)} (llamarlo o escribirle) y pasarlo a «Faltan papeles».`;
+        if (s.estado === SIN_RESPUESTA) return `Esperar a que ${clienteDe(s)} escriba. No se le escribe más.`;
         if (s.estado !== "CERRADO" && isWebAdmin && !s.quien_reclama) return "Decidir si lo reclamás vos o lo derivás a TuveUnChoque.";
         if (s.estado === "PENDIENTE" && tuc) return s.fotos_count ? "Pasarle los datos y las fotos a TuveUnChoque." : "Pedirle al cliente las fotos y los papeles (para TuveUnChoque).";
         if (tuc && s.estado !== "CERRADO") return "Lo lleva TuveUnChoque: pediles novedades y actualizá el estado.";
@@ -586,6 +613,14 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         (s.alertas || []).filter((al) => al.tipo !== "SIN_NOVEDAD").forEach((al) => T.push({ tono: "rojo", txt: `${al.txt}${s.abogado_nombre ? ` (lo lleva ${s.abogado_nombre})` : ""}` }));
         const d = diasDesde(s.fecha_modificacion || s.fecha_creacion);
         const tuc = s.quien_reclama === "TUVEUNCHOQUE";
+        // 📞 11/12: «Nuevo · sin contactar» hace más de 24 h → urgente: llamarlo o escribirle.
+        if (s.estado === "SIN_CONTACTAR") {
+          const h = horasDesde(s.fecha_creacion);
+          if (h >= HORAS_SIN_CONTACTAR) {
+            const dias = Math.floor(h / 24);
+            T.push({ tono: "rojo", txt: `Sin contactar hace ${dias === 1 ? "1 día" : `${dias} días`}: llamá o escribile a ${clienteDe(s)}` });
+          }
+        }
         // 🙋 Al admin: decidir quién lo reclama (rojo si ya pasaron 2 días desde que lo cargaron).
         if (isWebAdmin && !s.quien_reclama) T.push({ tono: diasDesde(s.fecha_creacion) >= 2 ? "rojo" : "ambar", txt: "Decidí quién lo reclama: vos o TuveUnChoque" });
         if (s.estado === "PENDIENTE") {
@@ -603,9 +638,10 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       },
 
       menu: (s) => {
-        const i = CAMINO.indexOf(s.estado);
-        const sig = CAMINO[i + 1];
-        const opciones = CAMINO.filter((e) => e !== s.estado).map((e) => ({
+        const i = lugar(s.estado);
+        // Lo que sigue: de «sin contactar» o «sin respuesta» se pasa a «Faltan papeles».
+        const sig = s.estado === SIN_RESPUESTA ? "PENDIENTE" : CAMINO[i + 1];
+        const opciones = [...CAMINO, SIN_RESPUESTA].filter((e) => e !== s.estado).map((e) => ({
           id: `estado-${e}`,
           a: e,
           txt:
@@ -613,7 +649,13 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
               ? "Se termina el siniestro"
               : s.estado === "CERRADO"
                 ? "Se vuelve a abrir"
-                : CAMINO.indexOf(e) < i
+                : e === SIN_RESPUESTA
+                  ? "El asegurado no contesta: no se le escribe más"
+                  : e === "PENDIENTE" && s.estado === "SIN_CONTACTAR"
+                    ? "Ya hablaste con el asegurado"
+                    : e === "PENDIENTE" && s.estado === SIN_RESPUESTA
+                      ? "El asegurado volvió a escribir"
+                      : lugar(e) < i
                   ? "Vuelve para atrás"
                   : e === "DENUNCIADO"
                     ? "Ya lo denunciaste en la compañía"
@@ -653,7 +695,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         }
         // ⚖️ Los movimientos del reclamo (oferta, convenio, cobro…).
         if (puedeReclamar(s)) extras.push({ id: "mov", ic: "⚡", txt: "Cargar un movimiento del reclamo", sub: "Oferta, convenio, cobro…", abrirPanel: "rec" });
-        if (s.estado !== "PENDIENTE") {
+        if (!["SIN_CONTACTAR", "PENDIENTE"].includes(s.estado)) {
           extras.push({
             id: "reclamo",
             ic: "🔢",
@@ -684,7 +726,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         if (!op.a) throw new Error("Esa opción todavía no está.");
         // ⚖️ «Reclamo presentado» del abogado / admin: evento rápido (guarda lo reclamado y anota
         //    la nota RECLAMO, así el cliente ve «Presentación del reclamo» en su portal).
-        if (op.a === "PRESENTADO" && puedeReclamar(s) && CAMINO.indexOf(s.estado) < CAMINO.indexOf("PRESENTADO")) {
+        if (op.a === "PRESENTADO" && puedeReclamar(s) && lugar(s.estado) < lugar("PRESENTADO")) {
           const r = await correr(eventoReclamo({ id, evento: "PRESENTADO", monto: Number(vals.monto) > 0 ? Number(vals.monto) : null }));
           if (r && r.id) frescos.current[r.id] = r;
           invalidarCacheSiniestrosCliente(s.cliente);
@@ -708,7 +750,9 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         if (vals.cuando) partes.push(`${op.a === "MEDIACION" ? "Audiencia de mediación" : "Inspección"}: ${cuandoTxt(vals.cuando)}.`);
         if (vals.final) partes.push(`Terminó: ${vals.final}.`);
         if (Number(vals.monto) > 0) partes.push(`Monto: ${plata(vals.monto)}.`);
-        await anotarEnBitacora(id, partes.join(" ")).catch(() => {});
+        // 📞 Al salir de «Nuevo · sin contactar» el servidor ya anota «Contactado por … el … · pasó a …»:
+        //    si no hay nada más que contar, no se repite.
+        if (!(s.estado === "SIN_CONTACTAR" && partes.length === 1)) await anotarEnBitacora(id, partes.join(" ")).catch(() => {});
         invalidarCacheSiniestrosCliente(s.cliente);
         return op.ok;
       },

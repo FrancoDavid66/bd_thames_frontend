@@ -23,6 +23,7 @@ import Badge from "../ui/Badge";
 import InputDuo from "../ui/InputDuo";
 
 const ESTADO_TONO = {
+  SIN_CONTACTAR: "rojo", SIN_RESPUESTA: "neutro",
   PENDIENTE: "amarillo", DENUNCIADO: "azul", PRESENTADO: "violeta", INSPECCION: "violeta",
   MEDIACION: "violeta", LIQUIDACION: "azul", CERRADO: "verde",
 };

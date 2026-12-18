@@ -18,7 +18,10 @@ import TablaDuo, { MarcaTabla } from "../ui/TablaDuo";
 
 // Estado → tono del Badge + label corto.
 export const ESTADO_CFG = {
+  // 🆕 11/12/2026: recién cargado (nadie habló con el asegurado) · el asegurado no contesta.
+  SIN_CONTACTAR: { tono: "rojo", label: "Sin contactar", color: "#e11d48" },
   PENDIENTE: { tono: "amarillo", label: "Falta doc.", color: "#d97706" },
+  SIN_RESPUESTA: { tono: "neutro", label: "Sin respuesta", color: "#64748b" },
   DENUNCIADO: { tono: "azul", label: "Denunciado", color: "#2563eb" },
   INSPECCION: { tono: "violeta", label: "Inspección", color: "#5b52e6" },
   PRESENTADO: { tono: "violeta", label: "Presentado", color: "#4f46e5" },
@@ -26,7 +29,7 @@ export const ESTADO_CFG = {
   LIQUIDACION: { tono: "azul", label: "Liquidación", color: "#2563eb" },
   CERRADO: { tono: "verde", label: "Cerrado", color: "#16a34a" },
 };
-const ORDEN_ESTADO = ["PENDIENTE", "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION", "CERRADO"];
+const ORDEN_ESTADO = ["SIN_CONTACTAR", "PENDIENTE", "SIN_RESPUESTA", "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION", "CERRADO"];
 
 const RESP_LABELS = {
   CHOCO: "Asegurado chocó",

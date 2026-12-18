@@ -26,7 +26,9 @@ import Boton3D from "../ui/Boton3D";
 
 // Estado del siniestro → tono del Badge.
 const ESTADO_TONO = {
+  SIN_CONTACTAR: "rojo",
   PENDIENTE: "amarillo",
+  SIN_RESPUESTA: "neutro",
   DENUNCIADO: "azul",
   PRESENTADO: "violeta",
   INSPECCION: "violeta",

@@ -32,7 +32,9 @@ const EVENTOS = {
 };
 
 const ESTADOS = {
+  SIN_CONTACTAR: "Nuevo · sin contactar",
   PENDIENTE: "Faltan papeles",
+  SIN_RESPUESTA: "Sin respuesta del asegurado",
   DENUNCIADO: "Denunciado",
   PRESENTADO: "Reclamo presentado",
   INSPECCION: "Inspección",

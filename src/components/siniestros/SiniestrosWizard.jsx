@@ -80,7 +80,7 @@ const STEPS = [
 ];
 
 const EMPTY = {
-  cliente: "", poliza: "", estado: "PENDIENTE", fecha_siniestro: "",
+  cliente: "", poliza: "", estado: "SIN_CONTACTAR", fecha_siniestro: "",
   nro_reclamo_cia: "", responsabilidad: "CHOCO", que_reclama: "",
   marca_auto: "", modelo_auto: "", ano_auto: "", patente: "",
   descripcion: "", tercero_nombre: "", tercero_telefono: "",
@@ -370,7 +370,7 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
 
       if (form.cliente) payload.cliente = Number(form.cliente);
       if (form.poliza)  payload.poliza  = Number(form.poliza);
-      payload.estado          = form.estado || "PENDIENTE";
+      payload.estado          = form.estado || "SIN_CONTACTAR"; // 🆕 11/12: lo nuevo nace «Nuevo · sin contactar»
       payload.responsabilidad = form.responsabilidad || "CHOCO";
       // ⚖️ Qué se reclama: solo en choques (en robo/incendio/otro va vacío).
       payload.que_reclama     = esChoque(payload.responsabilidad) ? (form.que_reclama || "") : "";
