@@ -57,19 +57,7 @@ export const QUICK_ACTIONS = [
     to: "/balanzes", label: "Balances", sub: "Caja del día",
     icon: "db", bg: "var(--color-duo-azul)", shadow: "var(--color-duo-azul-sombra)",
   },
-  {
-    // 🆕 Control Diario agregado a los accesos rápidos.
-    //    badgeKey: el Sidebar usa esta etiqueta para pintarle el globo con la
-    //    cantidad de tareas pendientes (controlDiarioPendientes).
-    to: "/control-diario", label: "Control diario", sub: "Tareas con foto del día",
-    icon: "camera", bg: "var(--color-duo-verde)", shadow: "var(--color-duo-verde-sombra)",
-    badgeKey: "controlDiario",
-  },
-  {
-    to: "/cotizaciones", label: "Cotizador", sub: "Nueva cotización",
-    icon: "calc", bg: "var(--color-duo-amarillo)", shadow: "var(--color-duo-amarillo-sombra)",
-    darkText: true, adminOnly: true, // amarillo → texto oscuro; solo admin
-  },
+  // 🧹 17/12/2026: salieron Control diario y Cotizador (nadie los usaba: ver «Uso de la app»).
   {
     // ⚖️ NUEVO: acceso directo a Siniestros — antes solo se llegaba
     //    abriendo el acordeón "Cartera" (empieza plegado).
@@ -93,8 +81,8 @@ export function buildMenuGroups({
   solTotal = 0, renovacionesPendientes = 0, cuponVencidas = 0,
   bajasPendientes = 0, serviciosAlertas = 0, siniestrosAbiertos = 0,
   controlDiarioPendientes = 0,   // 🆕 tareas fijas de hoy sin hacer (badge Control diario)
-  gestoriaDemorados = 0,         // 🚗 trámites de gestoría demorados (7 días o más sin moverse)
-  veGestoria = true,             // 🚗 26/11/2026: solo el admin (Gestoría se unió a Consultas)
+  // 🧹 17/12/2026: «Gestoría (archivo)» salió del menú → gestoriaDemorados y veGestoria ya no se usan
+  //    (si los mandan, se ignoran).
   legalesAlertas = 0,            // ⚖️ casos legales con fecha vencida sin marcar o demorados (30 días)
   whatsappEsperando = 0,         // 💬 clientes que escribieron y esperan respuesta (solo admin)
   quejasNuevas = 0,              // ⭐ quejas de clientes sin leer (solo admin)
@@ -151,9 +139,8 @@ export function buildMenuGroups({
         //    (badge = vencidas + demorados + para llamar).
         // ✨ nuevo: "AAAA-MM-DD" → brilla con el cartel «NUEVO» hasta esa fecha (o hasta que la persona entra).
         { to: "/legales", label: "Consultas", icon: "consulta", badge: legalesAlertas, tone: "rojo", nuevo: "2026-12-07" },
-        // 🚗 Gestoría: trámites del automotor derivados a gestores (badge = demorados).
-        // 26/11/2026: la gestoría nueva se carga en Consultas («Gestoría del auto»); esta queda de archivo (solo admin).
-        ...(veGestoria ? [{ to: "/gestoria", label: "Gestoría (archivo)", icon: "truck", badge: gestoriaDemorados, tone: "rojo" }] : []),
+        // 🧹 17/12/2026: «Gestoría (archivo)» salió del menú (la gestoría vive en Consultas desde el 26/11).
+        //    La ruta /gestoria sigue andando (la usa la gestora y los links viejos).
       ],
     },
     {
@@ -161,7 +148,8 @@ export function buildMenuGroups({
       title: "Cartera", id: "cartera", icon: "doc",
       items: [
         { to: "/clientes", label: "Clientes", icon: "users" },
-        { to: "/ranking", label: "Ranking", icon: "star" },
+        // 🧹 17/12/2026: «Ranking» salió del menú (casi nadie entraba). Se llega desde Inicio
+        //    («Ranking de oficinas» → Ver detalle) y desde Atención.
         { to: "/polizas/renovaciones", label: "Renovaciones", icon: "refresh", badge: renovacionesPendientes, tone: "amarillo" },
         { to: "/cuponeras", label: "Cuponeras", icon: "receipt", badge: cuponVencidas, tone: "rojo" },
         { to: "/polizas/bajas", label: "Bajas", icon: "ban", badge: bajasPendientes, tone: "rojo" },
@@ -174,7 +162,7 @@ export function buildMenuGroups({
     ...(isAdmin ? [{
       title: "Gerencia", id: "admin", icon: "shield",
       items: [
-        { to: "/cotizaciones", label: "Cotizador", icon: "receipt" },
+        // 🧹 17/12/2026: «Cotizador» salió del menú (nadie lo usó). La ruta /cotizaciones sigue.
         { to: "/estadisticas", label: "Estadísticas", icon: "chart" },
         // 📊 Uso de la app: qué secciones usan más los chicos y cuánto tiempo (02/12/2026).
         { to: "/uso", label: "Uso de la app", icon: "chart", nuevo: "2026-12-12" },
@@ -183,15 +171,8 @@ export function buildMenuGroups({
         { to: "/admin", label: "Configuración", icon: "cog" },
       ],
     }] : []),
-    {
-      // 🎮 RECREO: el minijuego "Siniestro Cero" (auto que esquiva el
-      //    tráfico, estilo Road Fighter). Suelto (sin acordeón) para que se
-      //    vea a la primera. Los puntos del juego NO suman al ranking de trabajo.
-      title: "Recreo", flat: true, id: "recreo",
-      items: [
-        { to: "/juego", label: "Minijuego", icon: "game" },
-      ],
-    },
+    // 🧹 17/12/2026: «Recreo» (el minijuego Siniestro Cero) salió del menú: casi nadie entraba.
+    //    La ruta /juego sigue andando.
   ];
 }
 

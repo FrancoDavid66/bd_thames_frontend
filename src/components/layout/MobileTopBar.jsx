@@ -85,9 +85,7 @@ export default function MobileTopBar({
         title: "Gestión de Pólizas",
         tone: "azul",
         items: [
-          { to: "/tareas", label: "Tareas del día", icon: FaClipboardCheck },
-          { to: "/control-diario", label: "Control diario", icon: FaCamera },
-          { to: "/ranking", label: "Ranking", icon: FaStar },
+          // 🧹 17/12/2026: salieron Tareas del día, Control diario y Ranking (nadie los usaba).
           { to: "/cuponeras", label: "Cuponeras", icon: FaFileAlt, badge: cuponVencidas },
           { to: "/polizas/renovaciones", label: "Renovaciones", icon: FaSyncAlt, badge: renovacionesPendientes },
           { to: "/polizas/bajas", label: "Bajas", icon: FaBan, badge: bajasPendientes },
@@ -103,7 +101,6 @@ export default function MobileTopBar({
         title: "Gerencia & Admin",
         tone: "violeta",
         items: [
-          { to: "/cotizaciones", label: "Cotizador", icon: FaFileInvoiceDollar },
           { to: "/estadisticas", label: "Estadísticas", icon: FaChartPie },
           { to: "/admin", label: "Configuración", icon: FaShieldAlt },
         ]
