@@ -12,9 +12,13 @@
 //     además, el precio y su comisión, y puede cambiar de gestoría o deshacer.
 //
 //   Ej: Juan pide un 08 en Km 39 → Derivar → «Gestoría López» → WhatsApp → listo.
+//
+// 📧 22/12/2026: al derivar, a la gestoría le llega un MAIL solo (con copia a la central), igual que
+//   a Maxi con los siniestros. Cada gestoría tiene su mail (se carga en el alta o con el lápiz).
+//   Casilla «Avisarle por mail» (prendida) → apagada = se deriva sin mail.
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
-import { HiCheckCircle, HiLockClosed, HiPlus, HiTruck, HiX } from "react-icons/hi";
+import { HiCheckCircle, HiLockClosed, HiMail, HiPencil, HiPlus, HiTruck, HiX } from "react-icons/hi";
 
 import ModalDuo from "../ui/ModalDuo";
 import Boton3D from "../ui/Boton3D";
@@ -26,6 +30,7 @@ import {
   crearGestoria,
   derivarGestoria,
   deshacerDerivacion,
+  editarGestoria,
   guardarPlataGestoria,
   mensajeError,
   pedirGestorias,
@@ -33,13 +38,30 @@ import {
 } from "../../services/legales";
 
 const labelCls = "flex flex-col gap-1.5 text-[13px] font-semibold text-suave dark:text-suave-dark min-w-0";
+const FORM_VACIO = { nombre: "", telefono: "", email: "", comision_pct: "" };
+
+/** Lo que pasó con el mail a la gestoría (viene en la respuesta de «Derivar»). */
+function textoAvisoMail(a, nombre) {
+  if (!a) return null;
+  if (a.estado === "VA")
+    return a.prueba
+      ? { ok: true, texto: `🧪 Modo prueba: el mail para ${nombre} (${a.mail}) llega solo a ${a.prueba}.` }
+      : { ok: true, texto: `Le mandamos un mail a ${nombre} (${a.mail}), con copia a la central.` };
+  if (a.estado === "SIN_MAIL") return { ok: false, texto: `${nombre} no tiene mail cargado: no le llegó aviso por mail.` };
+  if (a.estado === "NO_AVISAR") return { ok: true, texto: "No le mandamos mail (destildaste «Avisarle por mail»)." };
+  if (a.estado === "YA_ESTABA") return { ok: true, texto: "Ya estaba derivada ahí: no se mandó otro mail." };
+  if (a.estado === "APAGADO") return { ok: false, texto: "Los avisos por mail a gestorías están apagados." };
+  return null;
+}
 
 /* ───────────────────────── Modal «Derivar» ───────────────────────── */
 export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
   const [gestorias, setGestorias] = useState(null);
   const [elegida, setElegida] = useState(null);
   const [nueva, setNueva] = useState(false);
-  const [form, setForm] = useState({ nombre: "", telefono: "", comision_pct: "" });
+  const [form, setForm] = useState(FORM_VACIO);
+  const [mailEdit, setMailEdit] = useState(null); // {id, valor} = editando el mail de esa gestoría
+  const [avisarMail, setAvisarMail] = useState(true);
   const [precio, setPrecio] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +72,9 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
     setListo(null);
     setError("");
     setNueva(false);
-    setForm({ nombre: "", telefono: "", comision_pct: "" });
+    setForm(FORM_VACIO);
+    setMailEdit(null);
+    setAvisarMail(true);
     setPrecio(caso?.gestoria?.plata?.precio ? String(Math.round(Number(caso.gestoria.plata.precio))) : "");
     setElegida(caso?.gestoria?.gestor_id || null);
     pedirGestorias()
@@ -72,9 +96,22 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
       setGestorias((l) => [...(l || []).filter((x) => x.id !== g.id), g].sort((a, b) => a.nombre.localeCompare(b.nombre)));
       setElegida(g.id);
       setNueva(false);
-      setForm({ nombre: "", telefono: "", comision_pct: "" });
+      setForm(FORM_VACIO);
     } catch (e) {
       setError(mensajeError(e, "No se pudo agregar la gestoría."));
+    }
+  };
+
+  const guardarMail = async () => {
+    if (!mailEdit) return;
+    setError("");
+    try {
+      const g2 = await editarGestoria(mailEdit.id, { email: mailEdit.valor });
+      setGestorias((l) => (l || []).map((x) => (x.id === g2.id ? { ...x, ...g2, derivadas: x.derivadas } : x)));
+      setMailEdit(null);
+      toast.success(g2.email ? `Listo: le va a llegar a ${g2.email}` : "Mail borrado");
+    } catch (e) {
+      setError(mensajeError(e, "No se pudo guardar el mail."));
     }
   };
 
@@ -94,7 +131,7 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
     setGuardando(true);
     setError("");
     try {
-      const r = await derivarGestoria(caso.id, { gestor: elegida, ...(precio ? { precio } : {}) });
+      const r = await derivarGestoria(caso.id, { gestor: elegida, avisar_gestor: avisarMail, ...(precio ? { precio } : {}) });
       setListo(r);
       onDerivado?.(r.caso);
     } catch (e) {
@@ -105,8 +142,10 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
   };
 
   const g = (gestorias || []).find((x) => x.id === elegida);
+  const yaEsLaMisma = !!caso.gestoria?.derivada && caso.gestoria?.gestor_id === elegida;
 
   if (listo) {
+    const aviso = textoAvisoMail(listo.aviso_mail, listo.caso?.gestoria?.gestor_nombre || g?.nombre || "la gestoría");
     return (
       <ModalDuo
         isOpen={abierto}
@@ -123,6 +162,16 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
         }
       >
         <div className="flex flex-col gap-3 text-titulo dark:text-titulo-dark">
+          {aviso && (
+            <p
+              className={`flex items-start gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold ${
+                aviso.ok ? "bg-sky-50 text-sky-900 dark:bg-sky-500/10 dark:text-sky-200" : "bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+              }`}
+            >
+              <HiMail className="mt-0.5 h-4 w-4 flex-none" />
+              {aviso.texto}
+            </p>
+          )}
           <p className="text-[14px]">Mandá los dos WhatsApp (ya están escritos):</p>
           <div className="flex flex-col gap-1.5 rounded-xl border border-linea dark:border-linea-dark p-3">
             <span className="text-[12px] font-bold tracking-wide text-suave dark:text-suave-dark">1 · A LA GESTORÍA</span>
@@ -197,13 +246,49 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
                       {x.derivadas ? ` · ${x.derivadas} derivada${x.derivadas === 1 ? "" : "s"}` : ""}
                       {Number(x.comision_pct) > 0 ? ` · ${Number(x.comision_pct)}%` : ""}
                     </span>
+                    <span className={`block truncate text-[12px] ${x.email_aviso ? "text-suave dark:text-suave-dark" : "font-semibold text-amber-700 dark:text-amber-300"}`}>
+                      {x.email_aviso ? `📧 ${x.email_aviso}` : "📧 Sin mail: no le llega el aviso"}
+                    </span>
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMailEdit(mailEdit?.id === x.id ? null : { id: x.id, valor: x.email || x.email_aviso || "" })}
+                  title="Cargar o cambiar el mail"
+                  aria-label={`Mail de ${x.nombre}`}
+                  className="grid h-8 w-8 place-items-center rounded-lg text-suave hover:bg-surface dark:hover:bg-surface-dark"
+                >
+                  <HiPencil className="h-4 w-4" />
                 </button>
                 <button type="button" onClick={() => quitar(x)} title="Sacar de la lista" className="grid h-8 w-8 place-items-center rounded-lg text-suave hover:bg-surface dark:hover:bg-surface-dark">
                   <HiX className="h-4 w-4" />
                 </button>
               </div>
-            ))}
+            )).flatMap((fila, i) => {
+              const x = gestorias[i];
+              if (mailEdit?.id !== x.id) return [fila];
+              return [
+                fila,
+                <div key={`mail-${x.id}`} className="-mt-1 flex items-end gap-2 rounded-xl border border-dashed border-sky-600/60 p-3">
+                  <label className={`${labelCls} flex-1`}>
+                    Mail de {x.nombre}
+                    <input
+                      className={inputCls}
+                      type="email"
+                      inputMode="email"
+                      autoFocus
+                      value={mailEdit.valor}
+                      onChange={(e) => setMailEdit((m) => ({ ...m, valor: e.target.value }))}
+                      onKeyDown={(e) => e.key === "Enter" && guardarMail()}
+                      placeholder="gestoria@gmail.com"
+                    />
+                  </label>
+                  <button type="button" onClick={guardarMail} className="min-h-[40px] rounded-lg bg-sky-700 px-4 text-[14px] font-bold text-white hover:bg-sky-800">
+                    Guardar
+                  </button>
+                </div>,
+              ];
+            })}
           </div>
         )}
 
@@ -224,6 +309,12 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
                 <input className={inputCls} inputMode="decimal" value={form.comision_pct} onChange={(e) => setForm((f) => ({ ...f, comision_pct: e.target.value }))} placeholder="Ej: 10" />
               </label>
             </div>
+            <label className={labelCls}>
+              <span>
+                Mail <small className="font-normal">(le llega un aviso por cada trámite)</small>
+              </span>
+              <input className={inputCls} type="email" inputMode="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="gestoria@gmail.com" />
+            </label>
             <div className="flex gap-2">
               {gestorias?.length ? (
                 <button type="button" onClick={() => setNueva(false)} className="flex-1 min-h-[40px] rounded-lg border border-linea dark:border-linea-dark text-[14px] font-semibold text-titulo dark:text-titulo-dark">
@@ -239,6 +330,25 @@ export function ModalDerivar({ caso, abierto, onCerrar, onDerivado }) {
           <button type="button" onClick={() => setNueva(true)} className="inline-flex items-center gap-1.5 self-start text-[14px] font-semibold text-sky-800 dark:text-sky-300">
             <HiPlus className="h-4 w-4" /> Agregar otra gestoría
           </button>
+        )}
+
+        {g && !yaEsLaMisma && (
+          <label className="flex items-start gap-2.5 rounded-xl border border-linea dark:border-linea-dark p-3 text-[14px] text-titulo dark:text-titulo-dark">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-sky-700" checked={avisarMail} onChange={(e) => setAvisarMail(e.target.checked)} />
+            <span className="min-w-0">
+              <strong className="inline-flex items-center gap-1.5">
+                <HiMail className="h-4 w-4" /> Avisarle por mail
+              </strong>
+              <span className="block text-[12px] text-suave dark:text-suave-dark">
+                {g.email_aviso
+                  ? `Le llega a ${g.email_aviso} (copia a la central). Sin plata.`
+                  : "No tiene mail cargado: tocá el lápiz para cargarlo."}
+              </span>
+            </span>
+          </label>
+        )}
+        {yaEsLaMisma && (
+          <p className="text-[12px] text-suave dark:text-suave-dark">Ya está derivada a esta gestoría: no se manda otro mail.</p>
         )}
 
         <label className={labelCls}>

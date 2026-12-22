@@ -54,6 +54,11 @@ export const guardarPlataGestoria = (id, body) => datos(api.patch(`${B}expedient
 export const pedirGestorias = () => datos(api.get(`${B}expedientes/gestorias/`));
 export const crearGestoria = (body) => datos(api.post(`${B}expedientes/gestorias/`, body));
 export const quitarGestoria = (id) => datos(api.delete(`${B}expedientes/gestorias/${id}/`));
+// 📧 22/12/2026: cargarle o corregirle el mail a una gestoría (le llega un aviso por cada trámite derivado).
+//   await editarGestoria(3, { email: "gaby@gmail.com" });
+export const editarGestoria = (id, body) => datos(api.patch(`${B}expedientes/gestorias/${id}/`, body));
+// 🧪 Manda el mail de este caso SOLO a la central (para ver cómo le llega a la gestoría).
+export const probarAvisoGestor = (id) => datos(api.post(`${B}expedientes/${id}/probar-aviso-gestor/`, {}));
 export const editarCaso = (id, body) => datos(api.patch(`${B}expedientes/${id}/`, body));
 export const cambiarEstado = (id, body) => datos(api.post(`${B}expedientes/${id}/estado/`, body));
 export const asignarAbogado = (id, abogado) =>
