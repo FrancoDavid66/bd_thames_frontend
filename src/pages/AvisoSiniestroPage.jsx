@@ -339,8 +339,9 @@ export default function AvisoSiniestroPage() {
       if (p === "datos") {
         if (!cliente && form.nombre.trim().length < 3) e.nombre = "Escribí tu nombre y apellido.";
         if (soloDigitos(form.telefono).length < 8) e.telefono = "Poné un WhatsApp donde te podamos escribir.";
-        if (!cliente && form.patente.length < 6 && soloDigitos(form.dni).length < 7)
-          e.patente = "Poné la patente o tu DNI, así te encontramos.";
+        // 📱 23/12/2026: sin el link del portal van los DOS (así te encontramos aunque no aparezca la póliza).
+        if (!cliente && form.patente.length < 6) e.patente = "Poné la patente de tu auto (ej: AB123CD).";
+        if (!cliente && soloDigitos(form.dni).length < 7) e.dni = "Poné tu DNI (solo números).";
       }
       if (p === "cuando") {
         if (!form.fecha) e.fecha = "¿Qué día pasó?";
@@ -735,7 +736,7 @@ export default function AvisoSiniestroPage() {
                   kicker="Paso 2 · Tus datos"
                   antes={cliente ? "¿Con qué" : "¿Quién"}
                   rojo={cliente ? "auto fue?" : "sos?"}
-                  lead={cliente ? "Tocá tu auto. Si fue con otro, ponelo abajo." : "Con la patente o tu DNI te encontramos en nuestro sistema."}
+                  lead={cliente ? "Tocá tu auto. Si fue con otro, ponelo abajo." : "Con la patente y tu DNI te encontramos en nuestro sistema."}
                 />
                 <div className="avs-bloque">
                   {cliente && vehiculos.length > 0 && (
@@ -775,23 +776,21 @@ export default function AvisoSiniestroPage() {
                         <Patente id="avs-patente" value={form.patente} onChange={(v) => set("patente", v)} invalido={!!errores.patente} />
                       </Campo>
                       {!cliente && (
-                        <>
-                          <div className="avs-o">O</div>
-                          <Campo id="avs-dni" label="Tu DNI" extra="si no te acordás la patente">
-                            <input
-                              id="avs-dni"
-                              className="avs-input"
-                              inputMode="numeric"
-                              autoComplete="off"
-                              placeholder="30123456"
-                              value={form.dni}
-                              onChange={(e) => {
-                                set("dni", soloDigitos(e.target.value).slice(0, 11));
-                                setErrores((x) => ({ ...x, patente: "" }));
-                              }}
-                            />
-                          </Campo>
-                        </>
+                        <Campo id="avs-dni" label="Tu DNI" error={errores.dni}>
+                          <input
+                            id="avs-dni"
+                            className="avs-input"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder="30123456"
+                            aria-invalid={!!errores.dni}
+                            value={form.dni}
+                            onChange={(e) => {
+                              set("dni", soloDigitos(e.target.value).slice(0, 11));
+                              setErrores((x) => ({ ...x, dni: "" }));
+                            }}
+                          />
+                        </Campo>
                       )}
                     </>
                   )}

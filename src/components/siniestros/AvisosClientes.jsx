@@ -39,11 +39,12 @@ import {
   listarAvisos,
   mensajeError,
   resumenAvisos,
+  unirAviso,
   verAviso,
 } from "../../api/siniestrosAvisos";
 
 const TONO_TIPO = { CHOCARON: "verde", CHOCO: "rojo", ROBO: "amarillo", INCENDIO: "amarillo", OTRO: "neutro" };
-const TONO_ESTADO = { NUEVO: "azul", CARGADO: "verde", CONTACTADO: "violeta", DESCARTADO: "neutro" };
+const TONO_ESTADO = { NUEVO: "azul", CARGADO: "verde", UNIDO: "verde", CONTACTADO: "violeta", DESCARTADO: "neutro" };
 
 const ddmm = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const siNo = (v) => (v === true ? "Sí" : v === false ? "No" : "");
@@ -112,6 +113,11 @@ function TarjetaAviso({ a, mostrarOficina, onAbrir }) {
           {a.estado !== "NUEVO" && (
             <Badge tono={TONO_ESTADO[a.estado] || "neutro"} size="sm">
               {a.estado_txt}
+            </Badge>
+          )}
+          {a.estado === "NUEVO" && a.posible_duplicado && (
+            <Badge tono="amarillo" size="sm">
+              👯 ¿Duplicado del #{a.posible_duplicado.id}?
             </Badge>
           )}
         </span>
@@ -247,19 +253,34 @@ function DetalleAviso({ aviso, onCerrar, onCambio, onCargado, onVerSiniestro }) 
 
   if (!aviso) return null;
   const a = aviso;
-  const cerrado = a.estado === "CARGADO";
+  const cerrado = a.estado === "CARGADO" || a.estado === "UNIDO";
+  const dup = a.estado === "NUEVO" ? a.posible_duplicado : null;
   const polizaFinal = elegida || (!cambiarPoliza ? a.poliza : null);
   const choque = a.tipo === "CHOCO" || a.tipo === "CHOCARON";
   const textoCliente = `Hola ${String(a.nombre || "").split(" ")[0]}! Te escribimos por el siniestro que nos avisaste (aviso #${a.id}).`;
 
-  const cargar = async () => {
-    if (!polizaFinal?.id || trabajando) return;
+  const cargar = async ({ sinPoliza = false } = {}) => {
+    if ((!polizaFinal?.id && !sinPoliza) || trabajando) return;
     setTrabajando("cargar");
     try {
-      const r = await cargarAviso(a.id, polizaFinal.id);
+      const r = await cargarAviso(a.id, sinPoliza ? null : polizaFinal.id);
       toast.success(`Cargado como siniestro #${r.siniestro_id}`);
       onCambio(r.aviso);
       onCargado?.(r);
+    } catch (e) {
+      toast.error(mensajeError(e));
+    } finally {
+      setTrabajando("");
+    }
+  };
+  // 👯 Posible duplicado → «Unir»: sus fotos y lo que contó pasan al siniestro que ya estaba.
+  const unir = async () => {
+    if (!dup || trabajando) return;
+    setTrabajando("unir");
+    try {
+      const r = await unirAviso(a.id, dup.id);
+      toast.success(`Unido al siniestro #${r.siniestro_id}`);
+      onCambio(r.aviso);
     } catch (e) {
       toast.error(mensajeError(e));
     } finally {
@@ -388,14 +409,37 @@ function DetalleAviso({ aviso, onCerrar, onCambio, onCargado, onVerSiniestro }) 
           </p>
         ) : null}
 
+        {/* 👯 23/12/2026: ya había un siniestro con la misma patente y fecha (±2 días). */}
+        {dup && (
+          <div className="space-y-3 rounded-xl border border-duo-amarillo/60 bg-duo-amarillo-soft dark:bg-[var(--color-duo-amarillo-soft-dark)] p-3.5">
+            <p className="text-[14px] font-extrabold text-amber-900 dark:text-amber-200">👯 Posible duplicado</p>
+            <p className="text-[13.5px] text-titulo dark:text-titulo-dark">
+              Ya hay un siniestro con la patente <b>{dup.patente || a.patente}</b>
+              {dup.fecha ? ` del ${ddmm(dup.fecha)}` : ""}: <b>#{dup.id} · {dup.caratula}</b> ({dup.estado_txt}
+              {dup.fotos ? ` · ${dup.fotos} fotos` : ""}).
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Boton3D variant="verde" full onClick={unir} disabled={!!trabajando}>
+                {trabajando === "unir" ? "Uniendo…" : `Unir al #${dup.id}`}
+              </Boton3D>
+              <Boton3D variant="blanco" full onClick={() => onVerSiniestro?.(dup.id)} disabled={!!trabajando}>
+                <HiExternalLink className="h-4 w-4" /> Ver el #{dup.id}
+              </Boton3D>
+            </div>
+            <p className="text-[12px] text-suave dark:text-suave-dark">
+              «Unir»: las fotos y lo que contó el cliente pasan al #{dup.id}. Si es otro choque, crealo igual acá abajo.
+            </p>
+          </div>
+        )}
+
         {/* ── Cargar como siniestro ── */}
         {cerrado ? (
-          <Boton3D variant="verde" full onClick={() => onVerSiniestro?.(a.siniestro)}>
-            <HiExternalLink className="h-4 w-4" /> Ver el siniestro #{a.siniestro}
+          <Boton3D variant="verde" full onClick={() => onVerSiniestro?.(a.siniestro || a.unido_a)}>
+            <HiExternalLink className="h-4 w-4" /> Ver el siniestro #{a.siniestro || a.unido_a}
           </Boton3D>
         ) : (
           <div className="space-y-3 rounded-xl border border-duo-verde/40 bg-duo-verde-soft/40 dark:bg-[var(--color-duo-verde-soft-dark)] p-3.5">
-            <p className="text-[14px] font-bold text-titulo dark:text-titulo-dark">Cargarlo como siniestro</p>
+            <p className="text-[14px] font-bold text-titulo dark:text-titulo-dark">{dup ? "Crear igual (es otro choque)" : "Cargarlo como siniestro"}</p>
             {a.poliza && !cambiarPoliza && !elegida ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-linea dark:border-linea-dark bg-card dark:bg-card-dark px-3 py-2 text-[13px]">
                 <span className="min-w-0">
@@ -412,9 +456,19 @@ function DetalleAviso({ aviso, onCerrar, onCambio, onCargado, onVerSiniestro }) 
             ) : (
               <ElegirPoliza aviso={a} elegida={elegida} onElegir={setElegida} />
             )}
-            <Boton3D variant="verde" full onClick={cargar} disabled={!polizaFinal?.id || !!trabajando}>
-              {trabajando === "cargar" ? "Cargando…" : "Cargar como siniestro"}
+            <Boton3D variant={dup ? "blanco" : "verde"} full onClick={() => cargar()} disabled={!polizaFinal?.id || !!trabajando}>
+              {trabajando === "cargar" ? "Cargando…" : dup ? "Crear igual" : "Cargar como siniestro"}
             </Boton3D>
+            {!polizaFinal?.id && (
+              <button
+                type="button"
+                onClick={() => cargar({ sinPoliza: true })}
+                disabled={!!trabajando}
+                className="w-full text-center text-[13px] font-bold text-duo-azul underline disabled:opacity-50"
+              >
+                No encuentro la póliza: crearlo igual sin póliza («Póliza sin verificar»)
+              </button>
+            )}
             <p className="text-[12px] text-suave dark:text-suave-dark">Se carga con sus fotos y los datos del otro. Después lo revisa Franco, como siempre.</p>
           </div>
         )}
@@ -539,7 +593,8 @@ export default function AvisosClientes({ isWebAdmin = false, onCargado, onVerSin
               )}
             </p>
             <p className="text-[12.5px] text-suave dark:text-suave-dark">
-              Cuando un cliente tiene un siniestro, mandale el link: lo llena en 2 minutos y aparece acá.
+              Cuando un cliente tiene un siniestro, mandale el link: lo llena en 2 minutos y entra solo como siniestro
+              (📱 Cargado por el cliente). Acá quedan los que parecen repetidos.
             </p>
           </div>
         </div>

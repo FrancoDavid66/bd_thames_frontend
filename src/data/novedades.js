@@ -19,6 +19,18 @@
 
 export const NOVEDADES = [
   {
+    id: "2026-12-23-siniestros-app",
+    fecha: "2026-12-23",
+    emoji: "📱",
+    titulo: "Los avisos de los clientes entran solos como siniestro",
+    texto:
+      "Cuando un cliente avisa un choque desde el link, ya aparece en Siniestros como «Nuevo · sin contactar» " +
+      "con la etiqueta «📱 Cargado por el cliente», con sus fotos y los datos del otro. Si la póliza no coincide " +
+      "dice «Póliza sin verificar». Si ya había uno con la misma patente y fecha, queda en «Avisos de clientes» " +
+      "para unirlo o crearlo igual. Los que son prueba o error se pueden descartar.",
+    link: { to: "/siniestros", texto: "Ver siniestros" },
+  },
+  {
     id: "2026-11-24-whatsapp",
     fecha: "2026-11-24",
     emoji: "📲",

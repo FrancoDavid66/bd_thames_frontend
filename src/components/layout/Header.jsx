@@ -29,6 +29,7 @@ import AtencionBanner from "./AtencionBanner";
 import IndicadorVivo from "./IndicadorVivo";
 import Noticias from "./Noticias";
 import useDatosVivos from "../../hooks/useDatosVivos";
+import { resumenAvisos } from "../../api/siniestrosAvisos";
 import { disponible as vivoDisponible } from "../../services/vivo";
 
 const POLL_MS = 2 * 60 * 1000; // 2 minutos
@@ -297,6 +298,15 @@ export default function Header({ sidebarOpen, isFooter = false, verificacionCoun
 
   const isAdmin       = user?.perfil?.rol === "ADMIN" || user?.rol === "ADMIN";
   const isVendedor    = user?.perfil?.rol === "VENDEDOR";
+  const isAbogadoRol  = user?.perfil?.rol === "ABOGADO";
+  // 📱 23/12/2026: siniestros que cargó el cliente por la app y nadie contactó todavía (campana).
+  const [appSinContactar, setAppSinContactar] = useState(0);
+  const pedirAppSinContactar = useCallback(() => {
+    if (isVendedor || isAbogadoRol) return;
+    resumenAvisos()
+      .then((r) => setAppSinContactar(Number(r?.app_sin_contactar || 0)))
+      .catch(() => {});
+  }, [isVendedor, isAbogadoRol]);
   const nombreOficina = isAdmin ? "Administrador" : (user?.perfil?.oficina_nombre || "Oficina");
   const avatarLetter  = nombreOficina.charAt(0).toUpperCase();
 
@@ -330,7 +340,7 @@ export default function Header({ sidebarOpen, isFooter = false, verificacionCoun
   const bajasPendientes     = Number(globalCountersBajas?.pendiente_envio || 0);
 
   // Total general
-  const totalNotif = solAlta + solEnvio + cuponVencidas + renovPendientes + bajasPendientes + Number(verificacionCount || 0) + Number(siniestrosAbiertos || 0);
+  const totalNotif = solAlta + solEnvio + cuponVencidas + renovPendientes + bajasPendientes + Number(verificacionCount || 0) + Number(siniestrosAbiertos || 0) + appSinContactar;
 
   // ── Fetch inicial + polling de todos los contadores ─────────
   useEffect(() => {
@@ -343,6 +353,7 @@ export default function Header({ sidebarOpen, isFooter = false, verificacionCoun
       dispatch(fetchCuponerasCounters({}));
       dispatch(fetchRenovacionesGlobalResumen({}));
       dispatch(fetchBajasGlobalCounters({}));
+      pedirAppSinContactar();
     };
 
     fetchAll();
@@ -364,7 +375,7 @@ export default function Header({ sidebarOpen, isFooter = false, verificacionCoun
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [dispatch, isVendedor]);
+  }, [dispatch, isVendedor, pedirAppSinContactar]);
 
   // 📡 EN VIVO: cambió un tema → se pide solo el contador de ese tema.
   //    En la pantalla de Bajas (admin), los contadores globales los recarga la
@@ -375,10 +386,11 @@ export default function Header({ sidebarOpen, isFooter = false, verificacionCoun
   const rutaRef = useRef(location.pathname);
   rutaRef.current = location.pathname;
   useDatosVivos(
-    ["solicitudes", "cupones", "polizas", "cuotas", "bajas"],
+    ["solicitudes", "cupones", "polizas", "cuotas", "bajas", "siniestros"],
     (temas) => {
       const t = new Set(temas);
       const toca = (...lista) => lista.some((x) => t.has(x));
+      if (toca("siniestros")) pedirAppSinContactar();
       if (toca("solicitudes")) dispatch(fetchSolicitudes());
       if (toca("cupones", "polizas")) dispatch(fetchCuponerasCounters({}));
       // force: este pedido tiene una memoria de 20 s; en vivo queremos lo último.
@@ -438,6 +450,15 @@ export default function Header({ sidebarOpen, isFooter = false, verificacionCoun
       count:    Number(verificacionCount),
       dotColor: "bg-duo-amarillo",
       badgeCls: "bg-duo-amarillo-soft dark:bg-[var(--color-duo-amarillo-soft-dark)] text-duo-amarillo-sombra dark:text-duo-amarillo",
+    },
+    // 📱 23/12/2026: los que cargó el cliente por la app (entran solos) y nadie llamó todavía.
+    appSinContactar > 0 && {
+      to:       "/siniestros",
+      label:    "📱 Cargados por clientes",
+      desc:     "Siniestros nuevos de la app: sin contactar",
+      count:    appSinContactar,
+      dotColor: "bg-duo-violeta",
+      badgeCls: "bg-duo-violeta-soft dark:bg-[var(--color-duo-violeta-soft-dark)] text-duo-violeta",
     },
     Number(siniestrosAbiertos) > 0 && {
       to:       "/siniestros",

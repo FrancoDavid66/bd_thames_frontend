@@ -69,7 +69,7 @@ import {
 
 import useDatosVivos from "../../hooks/useDatosVivos";
 import { invalidarCacheSiniestrosCliente } from "../../hooks/useSiniestrosCliente";
-import { addEvento, eventoReclamo, getEventosBySiniestro, getSiniestros, patchSiniestro, pedirSiniestro } from "../../store/slices/siniestrosSlice";
+import { addEvento, descartarSiniestro, eventoReclamo, getEventosBySiniestro, getSiniestros, patchSiniestro, pedirSiniestro } from "../../store/slices/siniestrosSlice";
 import fotoTuveUnChoque from "../../assets/logos/tuveunchoque.jpg";
 import Planilla from "../planilla/Planilla";
 import { BotonPanel, Marca, PatenteChica } from "../planilla/PiezasPlanilla";
@@ -460,6 +460,9 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       marcas: (s) =>
         [
           esAbogado && s.nuevo_para_abogado && { txt: "🆕 Nuevo", tono: "azul" },
+          // 📱 23/12: lo cargó el cliente desde el link de la app (y si no se encontró / no coincide la póliza).
+          s.origen === "APP_CLIENTE" && { txt: "📱 Cargado por el cliente", tono: "violeta" },
+          s.origen === "APP_CLIENTE" && !s.poliza_verificada && s.estado !== "CERRADO" && { txt: "Póliza sin verificar", tono: "ambar" },
           // 🚗 23/12: el cliente NO es el titular del auto (o no se sabe) → el abogado no pide la mediación de una.
           s.estado !== "CERRADO" && s.es_titular === "NO" && { txt: "⚠️ No es titular", tono: "rojo" },
           s.estado !== "CERRADO" && s.es_titular === "NS" && { txt: "¿Es titular?", tono: "ambar" },
@@ -549,12 +552,19 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       diasTitulo: esAbogado ? "Sin novedad" : "Último cambio",
       demorado: (s) => (esAbogado ? (s.alertas || []).length > 0 : quieto(s)),
       buscar: (s) =>
-        [s.caratula, s.cliente_label, s.cliente_dni, s.poliza_label, s.patente, s.nro_reclamo_cia, s.marca_auto, s.modelo_auto, `#${s.id}`, s.tercero_nombre, s.tercero_patente, s.tercero_compania, RECLAMA[s.quien_reclama]?.n, s.oficina_nombre, s.abogado_nombre].filter(Boolean).join(" "),
+        [s.caratula, s.cliente_label, s.cliente_dni, s.aviso_app?.dni, s.aviso_app?.nombre, s.poliza_label, s.patente, s.nro_reclamo_cia, s.marca_auto, s.modelo_auto, `#${s.id}`, s.tercero_nombre, s.tercero_patente, s.tercero_compania, RECLAMA[s.quien_reclama]?.n, s.oficina_nombre, s.abogado_nombre].filter(Boolean).join(" "),
       buscarPh: "Buscar cliente, patente o reclamo",
       filtros: [
         // 🆕 11/12: filtro por estado (ej. «Nuevo · sin contactar» o «Sin respuesta del asegurado»).
         { id: "estado", etiqueta: "Estado", opciones: [...ORDEN_GRUPOS, "CERRADO"].map((e) => [e, ESTADOS[e].n]), pasa: (s, v) => s.estado === v },
         { id: "tipo", etiqueta: "Qué pasó", opciones: Object.entries(TIPO).map(([k, v]) => [k, v.n]), pasa: (s, v) => s.responsabilidad === v },
+        // 📱 23/12: quién lo cargó (la oficina o el cliente desde el link de la app).
+        {
+          id: "origen",
+          etiqueta: "Origen",
+          opciones: [["APP_CLIENTE", "📱 App del cliente"], ["OFICINA", "Oficina"]],
+          pasa: (s, v) => (s.origen || "OFICINA") === v,
+        },
         {
           id: "reclama",
           etiqueta: "Lo reclama",
@@ -605,7 +615,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
           if (s.nuevo_para_abogado) T.push({ tono: "ambar", txt: "Caso nuevo: te lo asignaron, revisalo" });
           // 🚗 23/12: si no es el titular, no pedir la mediación todavía.
           if (s.ojo_titular) T.push({ tono: "rojo", txt: s.ojo_titular });
-          (s.alertas || []).forEach((al) => T.push({ tono: "rojo", txt: al.txt }));
+          (s.alertas || []).forEach((al) => T.push({ tono: al.tono || "rojo", txt: al.txt }));
           if (!s.fecha_presentacion && ["PENDIENTE", "DENUNCIADO"].includes(s.estado))
             T.push({ tono: "ambar", txt: `Presentar el reclamo${s.tercero_compania ? ` ante ${s.tercero_compania}` : ""}` });
           const pend = s.pendiente_cliente || [];
@@ -615,7 +625,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
           return T;
         }
         // 💰 Oferta sin responder / convenio sin pago (para el admin y la oficina).
-        (s.alertas || []).filter((al) => al.tipo !== "SIN_NOVEDAD").forEach((al) => T.push({ tono: "rojo", txt: `${al.txt}${s.abogado_nombre ? ` (lo lleva ${s.abogado_nombre})` : ""}` }));
+        (s.alertas || []).filter((al) => al.tipo !== "SIN_NOVEDAD").forEach((al) => T.push({ tono: al.tono || "rojo", txt: `${al.txt}${s.abogado_nombre && !["DENUNCIA", "SIN_COBERTURA"].includes(al.tipo) ? ` (lo lleva ${s.abogado_nombre})` : ""}` }));
         // 🚗 23/12: no es el titular del auto (o no se sabe) → al admin le queda llamarlo.
         if (s.ojo_titular) T.push({ tono: "rojo", txt: isWebAdmin ? `${s.ojo_titular}: llamá a ${clienteDe(s)}` : s.ojo_titular });
         const d = diasDesde(s.fecha_modificacion || s.fecha_creacion);
@@ -716,6 +726,19 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         extras.push({ id: "nota", ic: "📝", txt: "Anotar en la bitácora", abrirPanel: "nov" });
         extras.push({ id: "fotos", ic: "📷", txt: "Ver o subir fotos y PDF", abrirPanel: "pap" });
         if (onEditar) extras.push({ id: "editar", ic: "✏️", txt: "Editar todos los datos", onClick: (x) => onEditar(x) });
+        // 🗑️ 23/12: los que cargó el cliente por la app y eran una prueba o un error → se cierran con nota.
+        if (!esAbogado && s.origen === "APP_CLIENTE" && s.estado !== "CERRADO") {
+          extras.push({
+            id: "descartar",
+            ic: "🚫",
+            txt: "Descartar (prueba o carga errónea)",
+            sub: "Lo cierra con una nota. No se borra nada.",
+            ask: [{ k: "nota", t: "linea", l: "¿Por qué se descarta?", ayuda: "Ej: era una prueba / lo mandó dos veces", opcional: true }],
+            preg: "Descartar este siniestro",
+            confirmar: "Descartar",
+            peligro: true,
+          });
+        }
         if (isWebAdmin && onBorrar) extras.push({ id: "borrar", ic: "🗑️", txt: "Eliminar el siniestro", peligro: true, onClick: (x) => onBorrar(x) });
         return { opciones, extras };
       },
@@ -723,6 +746,11 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       ejecutar: async (s, op, vals) => {
         const id = s.id;
         if (op.quien !== undefined) return decidirQuien(s, op.quien, String(vals.nota || "").trim());
+        if (op.id === "descartar") {
+          const r = await correr(descartarSiniestro({ id, nota: String(vals.nota || "").trim() }));
+          if (r && r.id) frescos.current[r.id] = r;
+          return "Descartado: quedó cerrado con la nota";
+        }
         if (op.id === "reclamo") {
           const nro = String(vals.reclamo || "").slice(0, 50);
           await guardar(id, { nro_reclamo_cia: nro });
@@ -810,6 +838,29 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
           // 👤 17/11: DNI y teléfono del cliente (el abogado no entra a Clientes).
           ["DNI / CUIT", d.cliente_dni || null],
           ["Teléfono", d.cliente_telefono || null],
+          // 📱 23/12: lo cargó el cliente desde el link de la app.
+          ["Origen", d.origen === "APP_CLIENTE" ? <Marca key="org" tono="violeta">📱 Cargado por el cliente</Marca> : null],
+          [
+            "Verificación",
+            d.origen === "APP_CLIENTE" && !d.poliza_verificada ? (
+              <Marca key="psv" tono="ambar">
+                {d.poliza ? "⚠️ Póliza sin verificar: no coincide todo (DNI o patente)" : "⚠️ Póliza sin verificar: no la encontramos. Elegila en «Editar»."}
+              </Marca>
+            ) : null,
+          ],
+          // ⚠️ 23/12: la póliza no cubría la fecha del choque (vencida, de baja o en mora).
+          [
+            "Cobertura",
+            (d.alertas || []).find((al) => al.tipo === "SIN_COBERTURA") ? (
+              <Marca key="cob" tono="rojo">{(d.alertas || []).find((al) => al.tipo === "SIN_COBERTURA").txt}</Marca>
+            ) : null,
+          ],
+          [
+            "Lo que escribió",
+            d.origen === "APP_CLIENTE" && d.aviso_app && !d.cliente
+              ? [d.aviso_app.nombre, d.aviso_app.dni && `DNI ${d.aviso_app.dni}`, d.aviso_app.telefono, d.aviso_app.patente].filter(Boolean).join(" · ")
+              : null,
+          ],
           // 🚗 23/12: ¿es el titular del auto? (a quién le pagan, si hace falta un 08).
           [
             "Titular del auto",

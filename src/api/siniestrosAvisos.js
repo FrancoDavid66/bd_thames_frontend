@@ -9,6 +9,9 @@
 //    resumenAvisos()                  → {nuevos: 3, link_path: "/#/siniestro?of=2"}
 //    cargarAviso(7, 123)              → {siniestro_id, aviso, aviso_whatsapp}
 //    cambiarEstadoAviso(7, "DESCARTADO", "Era una prueba")
+//    📱 23/12/2026: casi todos entran SOLOS como siniestro. Acá quedan los «posible duplicado»:
+//    unirAviso(7, 58)                 → las fotos y lo que contó pasan al siniestro #58
+//    cargarAviso(7, null)             → «Crear igual» sin póliza («Póliza sin verificar»)
 //    buscarPolizas("AD123CD")         → pólizas de todas las oficinas (para elegir al cargarlo)
 import axios from "axios";
 
@@ -46,7 +49,12 @@ export async function resumenAvisos() {
 }
 
 export async function cargarAviso(id, polizaId) {
-  return (await axios.post(url(`${id}/cargar/`), { poliza_id: polizaId }, { headers: headers() })).data;
+  const body = polizaId ? { poliza_id: polizaId } : { sin_poliza: true };
+  return (await axios.post(url(`${id}/cargar/`), body, { headers: headers() })).data;
+}
+
+export async function unirAviso(id, siniestroId) {
+  return (await axios.post(url(`${id}/unir/`), { siniestro_id: siniestroId }, { headers: headers() })).data;
 }
 
 export async function cambiarEstadoAviso(id, estado, nota = "") {

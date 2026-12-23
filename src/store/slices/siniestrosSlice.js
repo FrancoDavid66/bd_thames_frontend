@@ -279,6 +279,22 @@ export const eventoReclamo = createAsyncThunk(
 );
 
 /**
+ * 🗑️ 23/12/2026: «Descartar» un siniestro que cargó el cliente por la app (prueba o error).
+ * Queda CERRADO con la nota en la bitácora. Ej: dispatch(descartarSiniestro({ id: 58, nota: "era una prueba" }))
+ */
+export const descartarSiniestro = createAsyncThunk(
+  'siniestros/descartar',
+  async ({ id, nota }, { rejectWithValue }) => {
+    try {
+      const response = await axios.post(`${BASE_URL}siniestros/${id}/descartar/`, { nota: nota || "" }, { headers: getAuthHeaders() });
+      return unwrapItem(response.data);
+    } catch (error) {
+      return rejectWithValue(error.response?.data || 'No se pudo descartar');
+    }
+  }
+);
+
+/**
  * ⚖️ Abogados (solo admin): para el selector «Lo lleva» y el resumen de plata.
  * {abogados: [{id, nombre, username, abiertos, total, reclamado, cobrado, honorarios, honorarios_pendientes}],
  *  sin_asignar: {...}}
@@ -365,6 +381,13 @@ const siniestrosSlice = createSlice({
         const { nota, ...s } = action.payload; // eslint-disable-line no-unused-vars
         const index = state.siniestros.findIndex((x) => x.id === s.id);
         if (index !== -1) state.siniestros[index] = s;
+      })
+
+      // 🗑️ Descartado (vuelve cerrado).
+      .addCase(descartarSiniestro.fulfilled, (state, action) => {
+        if (!action.payload || action.payload.id == null) return;
+        const index = state.siniestros.findIndex((x) => x.id === action.payload.id);
+        if (index !== -1) state.siniestros[index] = action.payload;
       })
 
       // ── DELETE ─────────────────────────────────────
