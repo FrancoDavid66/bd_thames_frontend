@@ -19,6 +19,9 @@ import dayjs from "dayjs";
 export const DESCUENTO_EFECTIVO = 0.05;   // 5%  (antes 10%, cambiado el 11/10/2026)
 export const RECARGO_TRANSFERENCIA = 0.05; // 5%
 export const REDONDEO_EFECTIVO = 1000;     // múltiplo
+// 🚗 23/12/2026 (Franco): NRE AUTO en efectivo = $3.000 menos, fijo (transferencia $36.000 → efectivo $33.000).
+//    Solo autos: motos, camionetas, etc. siguen con el porcentaje de NRE.
+export const DESCUENTO_FIJO_NRE_AUTO = 3000;
 
 /* 🏢 EXCEPCIONES POR COMPAÑÍA
    ──────────────────────────
@@ -50,6 +53,24 @@ function _normCia(v) {
     .replace(/\p{Diacritic}/gu, "");
 }
 
+/** ¿Es un auto? Ej: "Automovil Nacional", "Automóvil Importado", "Auto" → true · "Moto", "Camioneta" → false. */
+export function esAuto(tipo) {
+  const t = _normCia(tipo).trim();
+  return t === "auto" || t.startsWith("automovil") || t.startsWith("auto ");
+}
+
+/** 🚗 ¿Le toca el descuento fijo de NRE auto? (poliza = la del portal, con compania y tipo) */
+export function descuentoFijo(poliza) {
+  return _normCia(poliza?.compania).includes("nre") && esAuto(poliza?.tipo) ? DESCUENTO_FIJO_NRE_AUTO : 0;
+}
+
+/** El texto del descuento. Ej: "te descontamos $3.000" · "te hacemos 10% de descuento". */
+export function textoDescuento(poliza, compania) {
+  const fijo = descuentoFijo(poliza);
+  if (fijo) return `te descontamos ${money(fijo)}`;
+  return `te hacemos ${Math.round(ajustesDe(compania ?? poliza?.compania).descuento * 100)}% de descuento`;
+}
+
 /** Los ajustes que le tocan a esta compañía. */
 export function ajustesDe(compania) {
   const base = {
@@ -79,9 +100,12 @@ export function ajustesDe(compania) {
  *    en el portal es el mismo que paga en el mostrador, venga con un cupón
  *    o con los cuatro.
  */
-export function montoEfectivo(monto, compania) {
-  const { descuento, redondeo } = ajustesDe(compania);
+export function montoEfectivo(monto, compania, poliza = null) {
   const n = Number(monto || 0);
+  // 🚗 NRE auto: $3.000 menos, fijo (ej. $36.000 → $33.000). Sin redondeo: ya es un número redondo.
+  const fijo = descuentoFijo(poliza ? { ...poliza, compania: poliza.compania ?? compania } : null);
+  if (fijo) return Math.max(0, n - fijo);
+  const { descuento, redondeo } = ajustesDe(compania);
   return Math.floor((n * (1 - descuento)) / redondeo) * redondeo;
 }
 
@@ -112,9 +136,9 @@ export function recargoTransferencia(monto, compania) {
 
    Estructura: { clave_compania: [coberturas...] }. La clave y la cobertura
    se comparan en minúscula y sin acentos. */
-const SIN_PRECIO_PUBLICO = {
-  nre: ["a"],
-};
+// 23/12/2026 (Franco): NRE RC (A) SÍ muestra el precio: el servidor ya manda el del mostrador
+//   ($36.000 auto), no el del papel de NRE. La lista queda por si otra cobertura lo necesita.
+const SIN_PRECIO_PUBLICO = {};
 
 /** ¿Se puede mostrar el importe de esta póliza en el portal? */
 export function muestraPrecio(poliza) {

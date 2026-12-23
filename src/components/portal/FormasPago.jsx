@@ -32,7 +32,7 @@ import {
   IconCodigo, IconChevron, IconAtras, IconFoto, IconChat, IconClip, IconAbajo,
 } from "./Iconos";
 import {
-  money, montoEfectivo, recargoTransferencia, ajustesDe,
+  money, montoEfectivo, recargoTransferencia, ajustesDe, descuentoFijo, textoDescuento,
   waLink, waCita, waFuerte,
 } from "./utils";
 
@@ -300,11 +300,12 @@ function CodigoBarras({ codigo, vence }) {
 
 /* ══════════════════ Modal "Pagarnos a Thames" ══════════════════ */
 
-function ModalThames({ monto, compania, onElegir, onCerrar }) {
+function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
   // 🏢 Los porcentajes salen de la COMPAÑÍA, no de una constante global.
   //    NRE, por ejemplo, no cobra recargo por transferencia.
-  const { descuento, recargo } = ajustesDe(compania);
-  const ef = montoEfectivo(monto, compania);
+  //    🚗 23/12: NRE auto → $3.000 menos fijo en efectivo (textoDescuento / montoEfectivo).
+  const { recargo } = ajustesDe(compania);
+  const ef = montoEfectivo(monto, compania, poliza);
   const ahorro = monto - ef;
   const rec = recargoTransferencia(monto, compania);
 
@@ -401,7 +402,10 @@ function ModalThames({ monto, compania, onElegir, onCerrar }) {
                   En efectivo, en la oficina
                 </b>
                 <span style={{ display: "block", fontSize: 12.5, color: "var(--ok)", marginTop: 2 }}>
-                  Te hacemos {Math.round(descuento * 100)}% de descuento
+                  {(() => {
+                    const t = textoDescuento(poliza, compania);
+                    return t.charAt(0).toUpperCase() + t.slice(1);
+                  })()}
                 </span>
               </span>
             </span>
@@ -698,6 +702,7 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
           <ModalThames
             monto={monto}
             compania={poliza?.compania}
+            poliza={poliza}
             onElegir={(k) => { setForma(k); setModal(false); }}
             onCerrar={() => setModal(false)}
           />
@@ -848,7 +853,7 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
        Antes había una tabla de tres filas con el desglose del descuento; el
        cliente ya vio ese desglose en el modal donde eligió. Acá va el número
        solo, grande. */
-    const ef = montoEfectivo(monto, poliza?.compania);
+    const ef = montoEfectivo(monto, poliza?.compania, poliza);
     const ahorro = monto - ef;
     cuerpo.push(
       <div key="monto" style={{ textAlign: "center", padding: "16px 0 12px" }}>
@@ -906,7 +911,7 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
     //
     //    Y conviene a los dos: el cliente paga menos y la plata no pasa por
     //    la cuenta, que es lo que tiene el costo.
-    const _ahorro = (monto + r) - montoEfectivo(monto, poliza?.compania);
+    const _ahorro = (monto + r) - montoEfectivo(monto, poliza?.compania, poliza);
     if (_ahorro > 0) {
       cuerpo.push(
         <div key="ef-tip" style={{
@@ -917,8 +922,8 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
             Si venís a la oficina con efectivo, ahorrás {money(_ahorro)}
           </div>
           <div style={{ fontSize: 12.5, color: "var(--t2)", marginTop: 3, lineHeight: 1.45 }}>
-            Pagás {money(montoEfectivo(monto, poliza?.compania))} en vez de {money(monto + r)} ·
-            te hacemos {Math.round(_aj.descuento * 100)}% de descuento.
+            Pagás {money(montoEfectivo(monto, poliza?.compania, poliza))} en vez de {money(monto + r)} ·{" "}
+            {textoDescuento(poliza)}.
           </div>
         </div>,
       );
@@ -955,8 +960,10 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
     waCita([
       `${waFuerte(bien)}${pat}`,
       `Cupón que vence el ${waFuerte(vto)}`,
-      `Pago: ${waFuerte(money(montoEfectivo(monto, poliza?.compania)))}`,
-      `(ya con el ${Math.round(_aj.descuento * 100)}% de descuento)`,
+      `Pago: ${waFuerte(money(montoEfectivo(monto, poliza?.compania, poliza)))}`,
+      descuentoFijo(poliza)
+        ? `(ya con los ${money(descuentoFijo(poliza))} de descuento)`
+        : `(ya con el ${Math.round(_aj.descuento * 100)}% de descuento)`,
     ].join("\n")),
   ].join("\n");
 
