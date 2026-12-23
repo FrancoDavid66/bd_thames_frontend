@@ -336,15 +336,16 @@ function DetalleAviso({ aviso, onCerrar, onCambio, onCargado, onVerSiniestro }) 
             ) : null}
           </Fila>
           <Fila k="Patente" v={a.patente} />
+          <Fila k="¿A su nombre?" v={a.es_titular_txt} />
         </Seccion>
 
         <Seccion titulo="Qué pasó">
           <Fila k="Tipo" v={a.tipo_txt} />
           <Fila k="Cuándo" v={[ddmm(a.fecha_hecho), a.hora_hecho ? `${a.hora_hecho} hs` : ""].filter(Boolean).join(" · ")} />
-          <Fila k="Dónde" v={a.lugar || (a.mapa ? "Ubicación del GPS" : "")}>
-            {a.lugar || a.mapa ? (
+          <Fila k="Dónde" v={a.lugar || a.localidad || (a.mapa ? "Ubicación del GPS" : "")}>
+            {a.lugar || a.localidad || a.mapa ? (
               <>
-                {a.lugar}
+                {[a.lugar, a.localidad].filter(Boolean).join(", ")}
                 {a.mapa ? (
                   <a href={a.mapa} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center gap-1 font-semibold text-duo-azul underline underline-offset-2">
                     <HiLocationMarker className="h-4 w-4" /> Ver mapa

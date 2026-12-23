@@ -97,7 +97,18 @@ const COMPANIAS = [
 ];
 
 // Un campo de cada paso → en qué paso mostrar el error que manda el servidor.
-const PASO_DEL_CAMPO = { tipo: "tipo", nombre: "datos", telefono: "datos", patente: "datos", dni: "datos", fecha: "cuando", hora: "cuando", fotos: "fotos" };
+const PASO_DEL_CAMPO = {
+  tipo: "tipo", nombre: "datos", telefono: "datos", patente: "datos", dni: "datos", es_titular: "datos",
+  fecha: "cuando", hora: "cuando", localidad: "cuando", fotos: "fotos",
+};
+
+// 🚗 23/12/2026 (Franco): ¿el auto está a su nombre? (a quién le pagan, si hace falta un 08).
+const TITULAR = [
+  ["SI", "Sí, está a mi nombre"],
+  ["NO", "No, es de otra persona"],
+  ["NS", "No sé"],
+];
+const TITULAR_TXT = Object.fromEntries(TITULAR);
 
 const hoyISO = () => {
   const d = new Date();
@@ -117,6 +128,8 @@ const FORM_VACIO = () => ({
   fecha: hoyISO(),
   hora: "",
   lugar: "",
+  localidad: "",
+  es_titular: "",
   ubicacion: "",
   relato: "",
   heridos: null,
@@ -342,10 +355,12 @@ export default function AvisoSiniestroPage() {
         // 📱 23/12/2026: sin el link del portal van los DOS (así te encontramos aunque no aparezca la póliza).
         if (!cliente && form.patente.length < 6) e.patente = "Poné la patente de tu auto (ej: AB123CD).";
         if (!cliente && soloDigitos(form.dni).length < 7) e.dni = "Poné tu DNI (solo números).";
+        if (!form.es_titular) e.es_titular = "Contanos si el auto está a tu nombre.";
       }
       if (p === "cuando") {
         if (!form.fecha) e.fecha = "¿Qué día pasó?";
         else if (form.fecha > hoyISO()) e.fecha = "La fecha no puede ser después de hoy.";
+        if (form.localidad.trim().length < 2) e.localidad = "Poné la localidad (ej: La Tablada).";
       }
       if (p === "fotos" && form.fotos.some((f) => f.estado === "subiendo")) e.fotos = "Esperá que terminen de subir las fotos.";
       return e;
@@ -464,6 +479,8 @@ export default function AvisoSiniestroPage() {
       fecha: form.fecha,
       hora: form.hora,
       lugar: form.lugar.trim(),
+      localidad: form.localidad.trim(),
+      es_titular: form.es_titular,
       ubicacion: form.ubicacion,
       relato: form.relato.trim(),
       heridos: form.heridos,
@@ -821,6 +838,25 @@ export default function AvisoSiniestroPage() {
                       aria-invalid={!!errores.telefono || undefined}
                     />
                   </Campo>
+                  {/* 🚗 23/12/2026: ¿el auto está a su nombre? */}
+                  <Campo id="avs-titular" label="¿El auto está a tu nombre?" extra="el título o la cédula" error={errores.es_titular}>
+                    <div className="avs-chips" role="group" aria-label="¿El auto está a tu nombre?">
+                      {TITULAR.map(([v, t]) => (
+                        <button
+                          key={v}
+                          type="button"
+                          className="avs-chip"
+                          aria-pressed={form.es_titular === v}
+                          onClick={() => {
+                            set("es_titular", v);
+                            setErrores((x) => ({ ...x, es_titular: "" }));
+                          }}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </Campo>
                 </div>
               </section>
             )}
@@ -851,9 +887,25 @@ export default function AvisoSiniestroPage() {
                       id="avs-lugar"
                       className="avs-input"
                       autoComplete="off"
-                      placeholder="Av. Crovara y Cristianía, La Tablada"
+                      placeholder="Av. Crovara y Cristianía"
                       value={form.lugar}
                       onChange={(e) => set("lugar", e.target.value)}
+                    />
+                  </Campo>
+                  {/* 📍 23/12/2026 (Franco): la localidad, para hacer la denuncia más rápido. */}
+                  <Campo id="avs-localidad" label="Localidad" extra="donde fue" error={errores.localidad}>
+                    <input
+                      id="avs-localidad"
+                      className="avs-input"
+                      autoComplete="address-level2"
+                      placeholder="La Tablada"
+                      maxLength={120}
+                      value={form.localidad}
+                      onChange={(e) => {
+                        set("localidad", e.target.value);
+                        setErrores((x) => ({ ...x, localidad: "" }));
+                      }}
+                      aria-invalid={!!errores.localidad || undefined}
                     />
                   </Campo>
                   <div className="avs-gps">
@@ -1040,8 +1092,9 @@ export default function AvisoSiniestroPage() {
                       titulo={cliente ? "Tu auto" : "Vos"}
                       texto={[
                         !cliente ? form.nombre : "",
-                        form.patente ? `Patente ${form.patente}` : form.dni ? `DNI ${form.dni}` : "",
+                        [form.patente ? `Patente ${form.patente}` : "", form.dni ? `DNI ${form.dni}` : ""].filter(Boolean).join(" · "),
                         `WhatsApp ${form.telefono}`,
+                        form.es_titular ? `A tu nombre: ${TITULAR_TXT[form.es_titular]}` : "",
                       ]
                         .filter(Boolean)
                         .join("\n")}
@@ -1051,7 +1104,7 @@ export default function AvisoSiniestroPage() {
                       titulo="Cuándo y dónde"
                       texto={[
                         [ddmm(form.fecha), form.hora ? `${form.hora} hs` : ""].filter(Boolean).join(" · "),
-                        form.lugar,
+                        [form.lugar, form.localidad].filter((x) => String(x || "").trim()).join(", "),
                         form.ubicacion ? "📍 Ubicación del GPS" : "",
                       ]
                         .filter(Boolean)
