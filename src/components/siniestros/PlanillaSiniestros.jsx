@@ -460,6 +460,9 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       marcas: (s) =>
         [
           esAbogado && s.nuevo_para_abogado && { txt: "🆕 Nuevo", tono: "azul" },
+          // 🚗 23/12: el cliente NO es el titular del auto (o no se sabe) → el abogado no pide la mediación de una.
+          s.estado !== "CERRADO" && s.es_titular === "NO" && { txt: "⚠️ No es titular", tono: "rojo" },
+          s.estado !== "CERRADO" && s.es_titular === "NS" && { txt: "¿Es titular?", tono: "ambar" },
           s.estado !== "CERRADO" && !s.fotos_count && { txt: "Sin fotos", tono: "ambar" },
           // 18/11: con abogado y todavía sin presentar no hay N° de reclamo: no se marca (era ruido).
           !["SIN_CONTACTAR", "PENDIENTE", SIN_RESPUESTA, "CERRADO"].includes(s.estado) && !s.nro_reclamo_cia && !antesDePresentar(s) && { txt: "Sin N° de reclamo", tono: "ambar" },
@@ -600,6 +603,8 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         // ⚖️ TABLERO DEL ABOGADO: lo atrasado primero (rojo), después lo que falta.
         if (esAbogado) {
           if (s.nuevo_para_abogado) T.push({ tono: "ambar", txt: "Caso nuevo: te lo asignaron, revisalo" });
+          // 🚗 23/12: si no es el titular, no pedir la mediación todavía.
+          if (s.ojo_titular) T.push({ tono: "rojo", txt: s.ojo_titular });
           (s.alertas || []).forEach((al) => T.push({ tono: "rojo", txt: al.txt }));
           if (!s.fecha_presentacion && ["PENDIENTE", "DENUNCIADO"].includes(s.estado))
             T.push({ tono: "ambar", txt: `Presentar el reclamo${s.tercero_compania ? ` ante ${s.tercero_compania}` : ""}` });
@@ -611,6 +616,8 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         }
         // 💰 Oferta sin responder / convenio sin pago (para el admin y la oficina).
         (s.alertas || []).filter((al) => al.tipo !== "SIN_NOVEDAD").forEach((al) => T.push({ tono: "rojo", txt: `${al.txt}${s.abogado_nombre ? ` (lo lleva ${s.abogado_nombre})` : ""}` }));
+        // 🚗 23/12: no es el titular del auto (o no se sabe) → al admin le queda llamarlo.
+        if (s.ojo_titular) T.push({ tono: "rojo", txt: isWebAdmin ? `${s.ojo_titular}: llamá a ${clienteDe(s)}` : s.ojo_titular });
         const d = diasDesde(s.fecha_modificacion || s.fecha_creacion);
         const tuc = s.quien_reclama === "TUVEUNCHOQUE";
         // 📞 11/12: «Nuevo · sin contactar» hace más de 24 h → urgente: llamarlo o escribirle.
@@ -803,6 +810,17 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
           // 👤 17/11: DNI y teléfono del cliente (el abogado no entra a Clientes).
           ["DNI / CUIT", d.cliente_dni || null],
           ["Teléfono", d.cliente_telefono || null],
+          // 🚗 23/12: ¿es el titular del auto? (a quién le pagan, si hace falta un 08).
+          [
+            "Titular del auto",
+            d.es_titular === "NO" ? (
+              <Marca key="tit" tono="rojo">⚠️ No es el titular</Marca>
+            ) : d.es_titular === "NS" ? (
+              <Marca key="tit" tono="ambar">No sabe</Marca>
+            ) : d.es_titular === "SI" ? (
+              "Sí, es el titular"
+            ) : null,
+          ],
           ["Lo lleva", d.abogado_nombre ? `⚖️ ${d.abogado_nombre}` : null],
           // 🔗 La póliza abre su ficha en otra pestaña.
           [

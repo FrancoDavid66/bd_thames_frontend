@@ -606,6 +606,20 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
       </div>
       {esAdmin && <AvisoAsignacion aviso={aviso} onCerrar={() => onAviso?.(null)} />}
 
+      {/* 🚗 23/12/2026: el cliente NO es el titular del auto (o no se sabe) → no pedir la mediación de una. */}
+      {s.ojo_titular && (
+        <p
+          role="alert"
+          className={`rounded-xl border px-3 py-2.5 text-[14px] font-extrabold ${
+            s.es_titular === "NO"
+              ? "border-duo-rojo/40 bg-duo-rojo-soft dark:bg-[var(--color-duo-rojo-soft-dark)] text-duo-rojo"
+              : "border-duo-amarillo/50 bg-duo-amarillo-soft dark:bg-[var(--color-duo-amarillo-soft-dark)] text-amber-900 dark:text-amber-200"
+          }`}
+        >
+          🚗 {s.ojo_titular}
+        </p>
+      )}
+
       {/* 🚨 Atrasado */}
       {alertas.length > 0 && (
         <ul className="flex flex-col gap-1.5">

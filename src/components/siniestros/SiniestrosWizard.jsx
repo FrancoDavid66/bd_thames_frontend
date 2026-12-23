@@ -62,6 +62,14 @@ const QUE_RECLAMA = [
 ];
 const esChoque = (resp) => resp === "CHOCO" || resp === "CHOCARON";
 
+/* ── 🚗 23/12/2026: ¿el cliente es el TITULAR del auto? (define a quién le pagan y si hace falta un 08).
+      Si NO es el titular, el abogado no pide la mediación de una: Franco lo llama primero. ── */
+const ES_TITULAR = [
+  { key: "SI", label: "Sí" },
+  { key: "NO", label: "No" },
+  { key: "NS", label: "No sabe" },
+];
+
 // tono → clases (activo / inactivo)
 const TIPO_CLASES = {
   amarillo: { on: "bg-duo-amarillo-soft dark:bg-[var(--color-duo-amarillo-soft-dark)] border-duo-amarillo", icon: "text-duo-amarillo-sombra dark:text-duo-amarillo" },
@@ -81,7 +89,7 @@ const STEPS = [
 
 const EMPTY = {
   cliente: "", poliza: "", estado: "SIN_CONTACTAR", fecha_siniestro: "",
-  nro_reclamo_cia: "", responsabilidad: "CHOCO", que_reclama: "",
+  nro_reclamo_cia: "", responsabilidad: "CHOCO", que_reclama: "", es_titular: "",
   marca_auto: "", modelo_auto: "", ano_auto: "", patente: "",
   descripcion: "", tercero_nombre: "", tercero_telefono: "",
   tercero_patente: "", tercero_compania: "", tercero_poliza: "",
@@ -91,7 +99,8 @@ const EMPTY = {
 /* Nombre "en criollo" de cada campo, para los carteles de error */
 const NOMBRE_CAMPO = {
   cliente: "Cliente", poliza: "Póliza", estado: "Estado",
-  responsabilidad: "Tipo de siniestro", que_reclama: "Qué se reclama", fecha_siniestro: "Fecha",
+  responsabilidad: "Tipo de siniestro", que_reclama: "Qué se reclama", es_titular: "¿Es el titular del auto?",
+  fecha_siniestro: "Fecha",
   nro_reclamo_cia: "N° de reclamo", descripcion: "Relato",
   marca_auto: "Marca del vehículo", modelo_auto: "Modelo del vehículo",
   ano_auto: "Año del vehículo", patente: "Patente",
@@ -323,7 +332,13 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
   const canNext = () => {
     if (step === 1) return !!form.poliza;
     // ⚖️ En un choque también hay que elegir qué se reclama.
-    if (step === 2) return !!form.responsabilidad && (!esChoque(form.responsabilidad) || !!form.que_reclama);
+    // 🚗 Y en uno nuevo, si es el titular del auto (los viejos se pueden dejar sin dato).
+    if (step === 2)
+      return (
+        !!form.responsabilidad &&
+        (!esChoque(form.responsabilidad) || !!form.que_reclama) &&
+        (!!initialData || !!form.es_titular)
+      );
     if (step === 3) return !!form.fecha_siniestro;
     if (step === 4) return form.descripcion.trim().length >= 10;
     return true; // paso 5 (fotos) y 6 (tercero) son opcionales
@@ -375,6 +390,8 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
       // ⚖️ Qué se reclama: solo en choques (en robo/incendio/otro va vacío).
       payload.que_reclama     = esChoque(payload.responsabilidad) ? (form.que_reclama || "") : "";
       payload.descripcion     = String(form.descripcion || "").trim();
+      // 🚗 ¿Es el titular del auto? SI · NO · NS · "" (sin dato, solo en los viejos).
+      payload.es_titular      = form.es_titular || "";
 
       const anoNum = Number(form.ano_auto);
       if (Number.isFinite(anoNum) && anoNum > 1900 && anoNum < 2100) payload.ano_auto = anoNum;
@@ -702,6 +719,41 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
                       )}
                     </div>
                   )}
+
+                  {/* 🚗 ¿El cliente es el titular del auto? (para saber a quién le pagan y si hace falta un 08) */}
+                  <div className="mt-2">
+                    <p className="text-sm font-semibold text-titulo dark:text-titulo-dark">¿El cliente es el titular del auto?</p>
+                    <p className="text-xs text-suave dark:text-suave-dark mb-2">El auto está a su nombre (título / cédula verde).</p>
+                    <div className="grid grid-cols-3 gap-2" role="group" aria-label="¿El cliente es el titular del auto?">
+                      {ES_TITULAR.map(({ key, label }) => {
+                        const active = form.es_titular === key;
+                        const alerta = key === "NO";
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => set("es_titular", key)}
+                            className={`min-h-[44px] rounded-lg border-2 px-2 text-sm font-semibold transition-colors ${
+                              active
+                                ? alerta
+                                  ? "bg-duo-rojo-soft dark:bg-[var(--color-duo-rojo-soft-dark)] border-duo-rojo text-duo-rojo"
+                                  : "bg-duo-azul-soft dark:bg-[var(--color-duo-azul-soft-dark)] border-duo-azul text-duo-azul"
+                                : "bg-surface dark:bg-surface-dark border-linea dark:border-linea-dark text-titulo dark:text-titulo-dark hover:border-duo-azul"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {form.es_titular === "NO" && (
+                      <p className="text-xs mt-2 font-semibold text-duo-rojo">⚠️ Le va a salir al abogado: «Ojo: no es el titular del auto».</p>
+                    )}
+                    {!form.es_titular && !initialData && (
+                      <p className="text-xs mt-2 text-suave dark:text-suave-dark">Elegí una para seguir.</p>
+                    )}
+                  </div>
                 </>
               )}
 
