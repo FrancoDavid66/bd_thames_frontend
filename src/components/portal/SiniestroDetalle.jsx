@@ -192,6 +192,8 @@ export default function SiniestroDetalle({ s, nombreCliente = "", onCerrar }) {
               <Dato label="Su aseguradora">{s.aseguradora || s.compania}</Dato>
               <Dato label="N° de siniestro">{s.nro_siniestro}</Dato>
               <Dato label="Qué se reclama">{s.que_reclama}</Dato>
+              {/* 💰 29/12/2026: el cliente ve cuánto se reclama (lo ofrecido, el convenio y lo cobrado, no). */}
+              <Dato label="Monto reclamado">{s.monto_reclamado}</Dato>
             </dl>
 
             {pasos.length ? (

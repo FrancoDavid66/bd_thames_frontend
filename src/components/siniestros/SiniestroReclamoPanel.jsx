@@ -594,6 +594,8 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
   };
   const evAbierto = useMemo(() => EVENTOS.find((e) => e.id === evento) || null, [evento]);
   const pctHon = s.honorarios_porcentaje !== null && s.honorarios_porcentaje !== undefined ? Number(s.honorarios_porcentaje) : 30;
+  // 💰 29/12/2026: la comisión (honorarios) solo le llega al admin y al abogado (a la oficina el servidor no la manda).
+  const veComision = s.honorarios_porcentaje !== undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -702,7 +704,7 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
             ) : null
           }
         >
-          💰 Montos (el cliente no los ve)
+          💰 Montos (el cliente solo ve lo reclamado)
         </Titulo>
         {editando ? (
           <FormMontos s={s} onListo={listo} onCancelar={() => setEditando(false)} />
@@ -712,6 +714,7 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
             <Monto titulo="Ofrecido" valor={s.monto_ofrecido} fecha={s.fecha_oferta} extra={pct !== null && pct !== undefined ? `${pct} % de lo reclamado` : ""} />
             <Monto titulo="Convenio" valor={s.monto_acordado} fecha={s.fecha_convenio} />
             <Monto titulo="Cobrado" valor={s.monto_cobrado} fecha={s.fecha_cobro} />
+            {veComision && (
             <div className="col-span-2">
               <Monto
                 titulo={`Honorarios (${pctHon} % de lo cobrado)`}
@@ -720,6 +723,7 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
                 extra={s.honorarios_monto ? (s.honorarios_cobrados ? "✅ Cobrados" : "⏳ Pendientes de cobro") : "Se calculan al cargar lo cobrado"}
               />
             </div>
+            )}
           </div>
         )}
       </div>
