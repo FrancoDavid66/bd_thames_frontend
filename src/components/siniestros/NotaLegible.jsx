@@ -39,6 +39,7 @@ const ESTADOS = {
   PRESENTADO: "Reclamo presentado",
   INSPECCION: "Inspección",
   MEDIACION: "En mediación",
+  TRATATIVA: "En tratativa",
   LIQUIDACION: "En liquidación",
   CERRADO: "Cerrado",
 };

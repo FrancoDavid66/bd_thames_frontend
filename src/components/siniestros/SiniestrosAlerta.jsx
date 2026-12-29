@@ -33,6 +33,7 @@ const ESTADO_TONO = {
   PRESENTADO: "violeta",
   INSPECCION: "violeta",
   MEDIACION: "violeta",
+  TRATATIVA: "amarillo",
   LIQUIDACION: "azul",
   CERRADO: "verde",
 };

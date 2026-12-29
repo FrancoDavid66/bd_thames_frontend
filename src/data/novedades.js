@@ -19,6 +19,17 @@
 
 export const NOVEDADES = [
   {
+    id: "2026-12-29-tratativa",
+    fecha: "2026-12-29",
+    emoji: "🤝",
+    titulo: "Siniestros: estado nuevo «En tratativa»",
+    texto:
+      "Va después de «En mediación»: la audiencia ya fue y siguen negociando con la compañía (todavía no hay " +
+      "convenio). Se elige desde el estado del siniestro, igual que los demás. El cliente en su portal ve " +
+      "«En negociación con la aseguradora».",
+    link: { to: "/siniestros", texto: "Ver siniestros" },
+  },
+  {
     id: "2026-12-23-siniestros-app",
     fecha: "2026-12-23",
     emoji: "📱",

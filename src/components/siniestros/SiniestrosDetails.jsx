@@ -25,7 +25,7 @@ import InputDuo from "../ui/InputDuo";
 const ESTADO_TONO = {
   SIN_CONTACTAR: "rojo", SIN_RESPUESTA: "neutro",
   PENDIENTE: "amarillo", DENUNCIADO: "azul", PRESENTADO: "violeta", INSPECCION: "violeta",
-  MEDIACION: "violeta", LIQUIDACION: "azul", CERRADO: "verde",
+  MEDIACION: "violeta", TRATATIVA: "amarillo", LIQUIDACION: "azul", CERRADO: "verde",
 };
 
 // Un dato (label + valor) para la grilla.

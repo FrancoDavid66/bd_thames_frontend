@@ -229,11 +229,12 @@ async function copiar(texto) {
 // 🏛️ 18/11: «En mediación» (pedido de Maxi) va entre la inspección y «Por cobrar».
 // 🆕 11/12: «Nuevo · sin contactar» va primero. «Sin respuesta» es un costado de «Faltan papeles»
 //    (no está en el camino: para avanzar o volver cuenta como «Faltan papeles»).
-const CAMINO = ["SIN_CONTACTAR", "PENDIENTE", "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION", "CERRADO"];
+// 🆕 29/12: «En tratativa» después de la mediación (siguen negociando con la compañía, todavía sin convenio).
+const CAMINO = ["SIN_CONTACTAR", "PENDIENTE", "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "TRATATIVA", "LIQUIDACION", "CERRADO"];
 const SIN_RESPUESTA = "SIN_RESPUESTA";
 const lugar = (e) => CAMINO.indexOf(e === SIN_RESPUESTA ? "PENDIENTE" : e);
 // Cómo se ordenan los grupos en «Todos» (Sin respuesta, al lado de Faltan papeles).
-const ORDEN_GRUPOS = ["SIN_CONTACTAR", "PENDIENTE", SIN_RESPUESTA, "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "LIQUIDACION"];
+const ORDEN_GRUPOS = ["SIN_CONTACTAR", "PENDIENTE", SIN_RESPUESTA, "DENUNCIADO", "PRESENTADO", "INSPECCION", "MEDIACION", "TRATATIVA", "LIQUIDACION"];
 const DIAS_QUIETO = 15;
 const HORAS_SIN_CONTACTAR = 24;
 
@@ -252,6 +253,8 @@ const ESTADOS = {
   INSPECCION: { n: "Esperando inspección", c: "#7c3aed" },
   // 🏛️ 18/11: el abogado ya pactó la audiencia de mediación con el cliente.
   MEDIACION: { n: "En mediación", c: "#c026d3" },
+  // 🆕 29/12: después de la mediación, siguen negociando con la compañía.
+  TRATATIVA: { n: "En tratativa", c: "#ea580c" },
   LIQUIDACION: { n: "Por cobrar", c: "#0891b2" },
   CERRADO: { n: "Terminado", c: "#16a34a" },
   fin: { n: "Terminados", c: "#16a34a" },
@@ -603,6 +606,7 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
         if (s.estado === "PRESENTADO") return "Esperar la respuesta o la inspección de la compañía del tercero.";
         if (s.estado === "INSPECCION") return "Esperar que el perito vea el auto.";
         if (s.estado === "MEDIACION") return s.fecha_mediacion ? `Audiencia de mediación: ${audienciaTxt(s)}.` : "Cargar el día de la audiencia de mediación.";
+        if (s.estado === "TRATATIVA") return "Negociar con la compañía y cargar la oferta o el convenio.";
         if (s.estado === "LIQUIDACION") return "Esperar el pago o el arreglo, y confirmarlo.";
         return "Terminado.";
       },
@@ -682,6 +686,8 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
                       ? "La compañía mandó a inspeccionar"
                       : e === "MEDIACION"
                       ? "Ya pactaste la audiencia de mediación"
+                      : e === "TRATATIVA"
+                      ? "Después de la mediación siguen negociando"
                       : e === "LIQUIDACION"
                         ? "Ya lo inspeccionaron: falta que paguen"
                         : "",
