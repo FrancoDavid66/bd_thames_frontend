@@ -79,6 +79,13 @@ function marcasProximo(e) {
       </MarcaTabla>
     );
   }
+  if (e.para_verificar) {
+    salida.push(
+      <MarcaTabla key="verificar" tono="violeta" icono={HiExclamation}>
+        Para verificar
+      </MarcaTabla>
+    );
+  }
   if (e.falta_turno) {
     salida.push(
       <MarcaTabla key="falta" tono="ambar" icono={HiCalendar}>

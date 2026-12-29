@@ -346,7 +346,11 @@ export function SeccionAbogado({ e, catalogo, esAbogado, miOficina, onDarTurno, 
           </div>
         ) : (
           <p className="flex items-center gap-2 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
-            <HiExclamation className="w-4 h-4" /> Sin abogado todavía: elegilo en «Datos del caso» o dale un turno.
+            <HiExclamation className="w-4 h-4" />{" "}
+            {/* 🔎 29/12/2026: solo el admin deriva (puede.asignar). La oficina espera a que Franco lo derive. */}
+            {e.puede?.asignar
+              ? "Para verificar: derivalo a un profesional en «Datos del caso» o dale un turno."
+              : "Para verificar: Franco lo revisa y lo deriva al profesional. Después le das el turno."}
           </p>
         ))}
 

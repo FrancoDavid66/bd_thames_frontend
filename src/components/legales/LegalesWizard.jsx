@@ -7,8 +7,12 @@
 //   3. Preguntas fáciles (Sí / No / No sabe)
 //   4. Contá qué pasó (como lo cuenta el cliente)
 //   5. Fotos de los papeles (la lista sale de lo que contó)
-//   6. Turno con el abogado (sugerido + horarios libres)
+//   6. Turno con el abogado (sugerido + horarios libres) — SOLO el admin.
 //   7. Revisar y guardar → "¡Listo!" con el WhatsApp del turno ya escrito.
+//
+// 🔎 29/12/2026 (Franco): la oficina NO elige profesional ni da turno al cargar. El paso 6 se
+//    saltea y el caso queda «Para verificar»: Franco lo revisa y lo deriva (abogado, escribana o
+//    gestoría). Recién ahí le llega al profesional y la oficina le puede dar el turno.
 //
 // 💾 Se guarda solo en este celu/compu: si se corta o se cierra, al volver
 //    sigue donde quedó (las fotos ya están subidas).
@@ -171,6 +175,11 @@ export default function LegalesWizard() {
   }, [d.paso, creado]);
 
   const set = (cambios) => setD((x) => ({ ...x, ...cambios }));
+  // 🔎 29/12: la oficina no tiene el paso «Turno» (un borrador viejo que quedó ahí pasa a «Revisar»).
+  const conTurno = !!esAdmin;
+  useEffect(() => {
+    if (!conTurno && d.paso === 6) setD((x) => ({ ...x, paso: 7, abogado: null, turno: null }));
+  }, [conTurno, d.paso]);
   const motivo = motivoDe(catalogo, d.motivo);
   const sinPreguntas = motivo && !(motivo.preguntas || []).length;
   const nombre = nombrePersona(d.persona);
@@ -185,6 +194,7 @@ export default function LegalesWizard() {
   };
   const siguiente = () => {
     if (d.paso === 2 && sinPreguntas) return irA(4);
+    if (d.paso === 5 && !conTurno) return irA(7);
     if (d.paso === 5 && !d.abogado) {
       const sug = abogadoSugerido(abogados || [], motivo?.tema || "");
       set({ paso: 6, abogado: sug ? sug.id : null });
@@ -195,6 +205,7 @@ export default function LegalesWizard() {
   const atras = () => {
     if (d.paso === 1) return salir();
     if (d.paso === 4 && sinPreguntas) return irA(2);
+    if (d.paso === 7 && !conTurno) return irA(5);
     return irA(d.paso - 1);
   };
   const salir = () => {
@@ -219,13 +230,13 @@ export default function LegalesWizard() {
       motivo: d.motivo,
       respuestas: respuestasVisibles(motivo, d.respuestas),
       relato: d.relato.trim(),
-      abogado: d.abogado || null,
+      abogado: conTurno ? d.abogado || null : null,
       papeles: papeles.map((x) => ({ key: x.key, nombre: x.nombre, estado: x.estado })),
       documentos: [
         ...papeles.flatMap((x) => (x.archivos || []).map((a) => ({ ...a, papel: x.key }))),
         ...(d.extras || []).map((a) => ({ ...a, papel: "" })),
       ],
-      turno: d.turno && d.abogado ? { inicio: d.turno.inicio, modalidad: d.turno.modalidad } : null,
+      turno: conTurno && d.turno && d.abogado ? { inicio: d.turno.inicio, modalidad: d.turno.modalidad } : null,
     };
     if (esAdmin) body.oficina = d.oficina || c?.oficina || null;
     setGuardando(true);
@@ -493,17 +504,24 @@ export default function LegalesWizard() {
               </span>
             )}
           </Fila>
-          <Fila titulo="ABOGADO Y TURNO" onCambiar={() => irA(6)}>
-            <b>{abogado?.nombre || "Sin abogado todavía"}</b>
-            <span>{d.turno ? textoTurnoElegido(d.turno, "", miOficina) : "Sin turno (dáselo después desde el caso)"}</span>
-          </Fila>
+          {conTurno ? (
+            <Fila titulo="ABOGADO Y TURNO" onCambiar={() => irA(6)}>
+              <b>{abogado?.nombre || "Sin abogado todavía"}</b>
+              <span>{d.turno ? textoTurnoElegido(d.turno, "", miOficina) : "Sin turno (dáselo después desde el caso)"}</span>
+            </Fila>
+          ) : (
+            <Fila titulo="QUIÉN LO ATIENDE">
+              <b>Para verificar</b>
+              <span>Franco lo revisa y lo deriva al profesional. Después le das el turno.</span>
+            </Fila>
+          )}
         </div>
         <Aviso tono="azul" className="flex items-start gap-2">
           <HiInformationCircle className="w-5 h-5 shrink-0 mt-px" />
           <span>
-            Al guardar, el caso queda en Consultas
-            {abogado ? `, ${conArticulo(nombreCorto(abogado.nombre))} lo ve en su celu` : ""}
-            {d.turno ? " y vos le mandás el turno por WhatsApp." : " y vos le mandás el link por WhatsApp."}
+            {conTurno ? "Al guardar, el caso queda en Consultas" : "Al guardar, el caso queda «Para verificar» hasta que Franco lo derive"}
+            {abogado && conTurno ? `, ${conArticulo(nombreCorto(abogado.nombre))} lo ve en su celu` : ""}
+            {d.turno && conTurno ? " y vos le mandás el turno por WhatsApp." : " y vos le mandás el link por WhatsApp."}
           </span>
         </Aviso>
         {error && (
@@ -529,8 +547,8 @@ export default function LegalesWizard() {
     <div ref={arriba} className="scroll-mt-24">
       <MarcoPasos
         titulo="Cargar una denuncia"
-        paso={d.paso}
-        total={7}
+        paso={!conTurno && d.paso === 7 ? 6 : d.paso}
+        total={conTurno ? 7 : 6}
         etiqueta={ETIQUETAS[d.paso - 1]}
         derecha={derecha}
         onAtras={atras}
@@ -569,9 +587,11 @@ function Fila({ titulo, onCambiar, children }) {
         <span className="text-[12px] font-bold tracking-wide text-suave dark:text-suave-dark">{titulo}</span>
         {children}
       </div>
-      <button type="button" onClick={onCambiar} className="shrink-0 py-1 text-[15px] font-bold text-sky-700 dark:text-sky-400">
-        Cambiar
-      </button>
+      {onCambiar && (
+        <button type="button" onClick={onCambiar} className="shrink-0 py-1 text-[15px] font-bold text-sky-700 dark:text-sky-400">
+          Cambiar
+        </button>
+      )}
     </div>
   );
 }
@@ -984,8 +1004,8 @@ function DenunciaLista({ caso, d, miOficina, onVer, onOtra, onInicio }) {
         <strong className="text-[16px] text-titulo dark:text-titulo-dark">¿Y ahora qué pasa?</strong>
         <ol className="flex flex-col gap-2.5">
           {[
-            caso.abogado ? `${ab} ya ve el caso en su celu.` : "El admin le asigna un abogado.",
-            t ? `${turnoTxt.replace(/\.$/, "")}.` : "Todavía no tiene turno: dáselo desde el caso.",
+            caso.abogado ? `${ab} ya ve el caso en su celu.` : "Queda «Para verificar»: Franco lo revisa y lo deriva al profesional.",
+            t ? `${turnoTxt.replace(/\.$/, "")}.` : caso.abogado ? "Todavía no tiene turno: dáselo desde el caso." : "Cuando esté derivado, le das el turno desde el caso.",
             `Lo nuevo lo ves en el caso. ${nombre || "El cliente"} lo ve en su link.`,
           ].map((txt, i) => (
             <li key={txt} className="flex items-start gap-3 text-[14px] text-titulo dark:text-titulo-dark">

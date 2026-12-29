@@ -6,6 +6,9 @@
 //   2. ¿Con quién? (el abogado sugerido, o el que ya lleva su caso)
 //   3. ¿Cuándo? (en la oficina o que lo llame, con los horarios libres)
 // Al dar el turno se abre el WhatsApp con el mensaje escrito.
+//
+// 🔎 29/12/2026: la oficina solo da turno en un caso que YA tiene profesional (lo derivó Franco).
+//    Si no tiene, le decimos que lo cargue como consulta: queda «Para verificar» y Franco lo deriva.
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
@@ -18,7 +21,7 @@ import BuscarPersona from "./BuscarPersona";
 import { PERSONA_VACIA, nombrePersona, personaLista, telefonoPersona } from "./persona";
 import ElegirAbogado from "./ElegirAbogado";
 import ElegirHorario from "./ElegirHorario";
-import { BotonWa } from "./PiezasLegales";
+import { Aviso, BotonWa } from "./PiezasLegales";
 import { MOTIVO_CORTO, abogadoSugerido, linkWhatsAppOElegir, motivoDe, textoConLink, textoTurnoElegido, volverOIr } from "./legalesUtils";
 
 function Seccion({ n, titulo, children }) {
@@ -64,7 +67,9 @@ export default function PedirTurno() {
   // El tema para sugerir: el del caso que ya tiene (si es por eso) o el de lo que eligió ahora.
   const temaTurno = porCasoViejo ? casoElegido.tema || "" : mot?.tema || "";
   const sugerido = abogadoSugerido(abogados || [], temaTurno);
-  const abId = abogadoDelCaso || abogadoId || sugerido?.id || null;
+  // 🔎 La oficina no elige profesional: solo el que ya lleva el caso (el admin sí elige).
+  const abId = abogadoDelCaso || (esAdmin ? abogadoId || sugerido?.id : null) || null;
+  const sinProfesional = !esAdmin && !abogadoDelCaso;
   const abogado = (abogados || []).find((a) => a.id === abId) || null;
   const miOficina = esAdmin ? oficina || persona.cliente?.oficina || null : catalogo?.mi_oficina || null;
 
@@ -203,7 +208,21 @@ export default function PedirTurno() {
         )}
       </Seccion>
 
-      {quienListo && (
+      {quienListo && sinProfesional && (
+        <Seccion n={2} titulo="¿Con quién?">
+          <Aviso tono="ambar" className="flex flex-col gap-2">
+            <span>
+              <b>Todavía no tiene profesional.</b> Cargalo como consulta: queda «Para verificar», Franco lo revisa y lo
+              deriva. Después le das el turno desde el caso.
+            </span>
+            <button type="button" onClick={() => navigate("/legales/consulta")} className="self-start font-bold underline">
+              Cargar la consulta
+            </button>
+          </Aviso>
+        </Seccion>
+      )}
+
+      {quienListo && !sinProfesional && (
         <Seccion n={2} titulo="¿Con quién?">
           {abogadoDelCaso ? (
             <>

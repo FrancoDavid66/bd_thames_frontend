@@ -19,6 +19,17 @@
 
 export const NOVEDADES = [
   {
+    id: "2026-12-29-para-verificar",
+    fecha: "2026-12-29",
+    emoji: "🔎",
+    titulo: "Consultas: ahora quedan «Para verificar»",
+    texto:
+      "Lo que cargan en Consultas ya no va directo al abogado, la escribana ni la gestoría. Queda «Para verificar»: " +
+      "Franco lo revisa y lo deriva al profesional. Por eso al cargar ya no se elige abogado ni turno. Cuando el " +
+      "caso ya tiene profesional, le dan el turno desde el caso, como siempre.",
+    link: { to: "/legales/casos", texto: "Ver consultas" },
+  },
+  {
     id: "2026-12-29-tratativa",
     fecha: "2026-12-29",
     emoji: "🤝",

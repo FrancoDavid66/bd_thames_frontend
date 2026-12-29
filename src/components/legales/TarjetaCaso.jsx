@@ -81,6 +81,7 @@ export default function TarjetaCaso({ e, onClick, mostrarOficina = true }) {
             <HiCalendar className="w-3 h-3" /> {textoTurno(e.proximo_turno)}
           </Chip>
         )}
+        {e.para_verificar && <Chip tono="violeta">Para verificar</Chip>}
         {e.falta_turno && (
           <Chip tono="ambar">
             <HiCalendar className="w-3 h-3" /> Falta darle turno

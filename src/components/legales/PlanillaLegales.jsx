@@ -210,6 +210,8 @@ export default function PlanillaLegales({ vista, onVista }) {
       sub: (e) => [e.motivo_titulo || e.tema_nombre, e.gestoria_derivada_a && !esGestoriaApp ? `→ ${e.gestoria_derivada_a}` : null, e.numero].filter(Boolean).join(" · "),
       marcas: (e) =>
         [
+          // 🔎 29/12/2026: lo cargó la oficina y Franco todavía no lo derivó a ningún profesional.
+          e.para_verificar && { txt: "Para verificar", tono: "violeta" },
           e.proxima_fecha?.vencida && { txt: "Fecha vencida", tono: "rojo" },
           e.falta_turno && { txt: "Falta turno", tono: "ambar" },
           e.cliente_subio_papeles && { txt: "Cliente mandó papeles", tono: "azul" },
@@ -259,8 +261,12 @@ export default function PlanillaLegales({ vista, onVista }) {
             {
               id: "abogado",
               etiqueta: "Abogado",
-              opciones: [...abogados.filter((x) => x.activo !== false).map((x) => [String(x.id), x.nombre]), ["sin", "Sin abogado"]],
-              pasa: (e, v) => (v === "sin" ? !e.abogado : String(e.abogado) === v),
+              opciones: [
+                ["verificar", "Para verificar"],
+                ...abogados.filter((x) => x.activo !== false).map((x) => [String(x.id), x.nombre]),
+                ["sin", "Sin abogado"],
+              ],
+              pasa: (e, v) => (v === "verificar" ? !!e.para_verificar : v === "sin" ? !e.abogado : String(e.abogado) === v),
             },
             {
               id: "tema",
@@ -278,6 +284,7 @@ export default function PlanillaLegales({ vista, onVista }) {
         const t = e.proximo_turno;
         if (!ABIERTOS.includes(e.estado)) return ESTADOS[e.estado]?.que || "";
         if (f?.vencida) return `¡Venció! ${f.titulo} (${diaCorto(f.fecha)}).`;
+        if (e.para_verificar) return esAdmin ? "Derivarlo a un profesional." : "Lo revisa Franco y lo deriva al profesional.";
         if (e.estado === "CONSULTA") return t ? `${textoTurno(t)}.` : e.falta_turno ? "Darle turno con un abogado." : ESTADOS.CONSULTA.que;
         if (t && t.fecha === hoyYmd()) return `${textoTurno(t)} con ${clienteDe(e)}.`;
         if (f) return `${f.titulo}: ${venceTxt(f).toLowerCase()}.`;
@@ -291,6 +298,7 @@ export default function PlanillaLegales({ vista, onVista }) {
         const f = e.proxima_fecha;
         const t = e.proximo_turno;
         if (f?.vencida) T.push({ tono: "rojo", txt: `Venció: ${f.titulo} (${diaCorto(f.fecha)})${puedeMover ? " · marcalo si ya se hizo" : ""}` });
+        if (e.para_verificar && esAdmin) T.push({ tono: "rojo", txt: `Derivar a un profesional: ${e.persona_nombre || "el cliente"}` });
         if (e.falta_turno && !esAbogado) T.push({ tono: "rojo", txt: `Darle turno a ${e.persona_nombre || "el cliente"}` });
         if (e.estado === "CONSULTA" && esAbogado) T.push({ tono: "ambar", txt: `Consulta nueva de ${e.persona_nombre || "un cliente"}` });
         if (t && t.fecha === hoyYmd()) T.push({ tono: "ambar", txt: `${textoTurno(t)} con ${e.persona_nombre || "el cliente"}` });
@@ -324,7 +332,7 @@ export default function PlanillaLegales({ vista, onVista }) {
                 etiqueta: o.nombre,
                 color: HEX[o.color] || ESTADOS[o.etapa]?.c,
                 txt: o.terminado ? "Se termina el caso" : o.etapa_nombre || ESTADOS[o.etapa]?.n || "",
-                deshabilitado: necesitaAbogado ? "Primero elegí el abogado" : null,
+                deshabilitado: necesitaAbogado ? (esAdmin ? "Primero elegí el abogado" : "Primero Franco lo deriva a un profesional") : null,
                 principal: !!sig && sig.id === o.id && !necesitaAbogado,
                 ask: o.etapa === "COBRADO" && e.estado !== "COBRADO" ? askHonorarios(e) : null,
                 preg: `Pasar a «${o.nombre}»`,
@@ -344,7 +352,7 @@ export default function PlanillaLegales({ vista, onVista }) {
                 id: `estado-${est}`,
                 a: est,
                 txt: est === "CERRADO" ? "Se termina el caso" : est === "DESISTIDO" ? "El cliente no quiere seguir" : abierto ? "" : "Se vuelve a abrir",
-                deshabilitado: necesitaAbogado ? "Primero elegí el abogado (en «También»)" : null,
+                deshabilitado: necesitaAbogado ? (esAdmin ? "Primero elegí el abogado (en «También»)" : "Primero Franco lo deriva a un profesional") : null,
                 principal: est === sig && !necesitaAbogado,
                 ask: est === "COBRADO" ? askHonorarios(e) : null,
                 preg: `Pasar a «${ESTADOS[est].n}»`,
@@ -384,10 +392,11 @@ export default function PlanillaLegales({ vista, onVista }) {
           aviso = abierto ? "El estado lo cambia el abogado del caso. Vos podés:" : "El caso está cerrado.";
         }
         if (abierto) {
-          if (!esAbogado && (e.falta_turno || (e.estado === "CONSULTA" && !e.proximo_turno))) {
+          // 🔎 La oficina da turno solo si ya tiene profesional (si no, «Para verificar»: lo deriva Franco).
+          if (!esAbogado && (esAdmin || e.abogado) && (e.falta_turno || (e.estado === "CONSULTA" && !e.proximo_turno))) {
             extras.unshift({ id: "turno", ic: "📅", txt: "Darle turno con un abogado", sub: "Elegís abogado, día y hora", onClick: (x) => navigate(`/legales/${x.id}?turno=1`) });
           }
-          if (esStaff && !e.propio && (esAdmin || ["CONSULTA", "ASIGNADO"].includes(e.estado))) {
+          if (esAdmin && !e.propio) {
             extras.push({
               id: "abogado",
               ic: e.abogado ? "🔄" : "👤",
