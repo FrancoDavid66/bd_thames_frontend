@@ -277,7 +277,11 @@ export default function SiniestroPortalEditor({ isOpen, onClose, siniestro, onVe
                 </div>
               ))}
             </div>
-            <Ayuda>El cliente ve: «{d.vista_cliente?.estado_cliente}» · paso {d.paso_efectivo} de {nombres.length}.</Ayuda>
+            {/* 🆕 29/12/2026: esta barra es la de adentro (6 pasos); el cliente ve la corta (4 etapas). */}
+            <Ayuda>
+              El cliente ve: «{d.vista_cliente?.estado_cliente}»
+              {d.vista_cliente?.pasos ? ` · etapa ${d.vista_cliente.paso} de ${d.vista_cliente.pasos} (${(d.vista_cliente.pasos_nombres || []).join(" → ")})` : ""}.
+            </Ayuda>
           </section>
 
           {/* ── Gestión ── */}

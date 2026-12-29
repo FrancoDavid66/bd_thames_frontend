@@ -644,7 +644,7 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
         </div>
       )}
 
-      {/* 👣 Dónde está (lo mismo que ve el cliente en la barra, sin plata) */}
+      {/* 👣 Dónde está (la barra de adentro, 6 pasos). 🆕 29/12/2026: el cliente ve 4 etapas → «El cliente ve». */}
       {paso && (
         <div className={`${CAJA} px-3 py-2.5`}>
           <div className="flex items-center justify-between gap-2">
@@ -663,6 +663,7 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
               <span key={i} className={`h-1.5 flex-1 rounded-full ${i < paso.hecho ? "bg-[var(--acc)]" : "bg-linea dark:bg-linea-dark"}`} />
             ))}
           </div>
+          {paso.cliente ? <p className="mt-2 text-[12.5px] text-suave dark:text-suave-dark">👁️ El cliente ve: «{paso.cliente}»</p> : null}
           {s.proximo_paso ? <p className="mt-2 text-[13px] text-suave dark:text-suave-dark">👉 Próximo: {s.proximo_paso}</p> : null}
         </div>
       )}

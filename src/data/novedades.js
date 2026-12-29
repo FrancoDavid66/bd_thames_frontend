@@ -19,6 +19,17 @@
 
 export const NOVEDADES = [
   {
+    id: "2026-12-29-siniestros-4-etapas",
+    fecha: "2026-12-29",
+    emoji: "👣",
+    titulo: "Siniestros: el cliente ve solo 4 etapas",
+    texto:
+      "En su portal el cliente ahora ve: «Recibimos su siniestro» → «En gestión» → «Acuerdo alcanzado · pago en " +
+      "proceso» → «Gestión finalizada» (si chocó él: «En trámite en la compañía»). Ustedes siguen con los mismos " +
+      "estados de siempre; en el detalle del siniestro dice qué ve el cliente.",
+    link: { to: "/siniestros", texto: "Ver siniestros" },
+  },
+  {
     id: "2026-12-29-para-verificar",
     fecha: "2026-12-29",
     emoji: "🔎",
