@@ -56,7 +56,7 @@ import { Seccion, Lista, Fila, Chip, Vacio } from "../components/portal/Lista";
 import { IconoTipo, IconDoc, IconAlerta, IconTick, IconAbajo, IconReloj, IconAuto } from "../components/portal/Iconos";
 import {
   money, fmt, fmtLargo, situacionPago, contarVencidos, deudaTotal, hayDeudaSinPrecio,
-  proximoPago, tituloSeguros, nombreBien, tipoIcono, waLink, capitalizar,
+  proximoPago, tituloSeguros, nombreBien, tipoIcono, waLink, capitalizar, pagosDe,
 } from "../components/portal/utils";
 
 // El portal vive FUERA de /api/ → se arma la base sin ese sufijo.
@@ -551,14 +551,15 @@ export default function PortalAseguradoPage() {
             ) : null}
 
             {polizas
-              .filter((p) => (p.cupones_robo || []).length)
+              // 🏢 29/12/2026: también las NRE (sin cupones): sus cuotas con la fecha de pago (ver pagosDe).
+              .filter((p) => pagosDe(p).length)
               .filter((p) => filtroPagos === null || p.id === filtroPagos)
               .map((p) => (
                 <div key={p.id}>
                   <Seccion>{nombreBien(p)}</Seccion>
                   <ListaCupones
                     poliza={p}
-                    cupones={p.cupones_robo}
+                    cupones={pagosDe(p)}
                     onVerCuponera={(url, nombre) => abrirDoc({ url, nombre: nombre || "Tu cuponera" })}
                     onComprobanteSubido={() => setRecargar((n) => n + 1)}
                   />
@@ -1158,7 +1159,7 @@ function DetallePoliza({
           todas gritaran, ninguna se escucharía.
 
           Lleva directo a los cupones de esta póliza. */}
-      {s.estado !== "al_dia" && (p.cupones_robo || []).length ? (
+      {s.estado !== "al_dia" && pagosDe(p).length ? (
         <>
           <Seccion tono={s.estado === "vencido" ? "alerta" : undefined}>Estado de pago</Seccion>
           <Lista>

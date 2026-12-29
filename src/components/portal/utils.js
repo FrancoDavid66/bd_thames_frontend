@@ -231,6 +231,31 @@ export function cuotaSinImporteYaPaga(c, poliza) {
 }
 
 /**
+ * 🏢 29/12/2026: lo que se muestra en «Tus pagos» de una póliza.
+ * Los cupones si tiene (AMCA, La Equidad…). NRE no tiene cupones: se usan sus CUOTAS, con la fecha
+ * de PAGO que manda el servidor (ej. «2 de enero», no el «cubre hasta» de THAMES). Antes NRE no
+ * aparecía en «Tus pagos» aunque arriba dijera «Próximo pago».
+ * Sin cupones y sin ser NRE → [] (como siempre).
+ */
+export function pagosDe(p) {
+  const cupones = p?.cupones_robo || [];
+  if (cupones.length) return cupones;
+  if (!_normCia(p?.compania).includes("nre")) return [];
+  return (p?.cuotas || [])
+    .filter((c) => c.fecha_vencimiento)
+    .map((c) => ({
+      id: `cuota-${p.id}-${c.cuota_nro}`,
+      cuota_nro: c.cuota_nro,
+      fecha_vencimiento: c.fecha_vencimiento,
+      monto: c.monto || 0,
+      pagado: !!c.pagado,
+      estado: c.pagado ? "PAGADA" : "",
+      fecha_pago: c.fecha_pago,
+      es_cuota: true,
+    }));
+}
+
+/**
  * 💳 Situación de pago de una póliza.
  *
  * Devuelve lo más urgente y en qué estado está. De acá sale el color de la
