@@ -33,6 +33,7 @@ import { invalidarCacheSiniestrosCliente } from "../../hooks/useSiniestrosClient
 import { mensajeDe } from "../planilla/planillaUtils";
 import { linkWhatsAppOElegir, plata } from "../gestoria/gestoriaUtils";
 import { ASISTENTE_WHATSAPP } from "../../config/asistente";
+import { CartelTitular, ModalTitular, datosTitular } from "./CartelTitular";
 
 // Los botones, en orden (monto: pide plata · obligatorio: no se guarda sin monto).
 export const EVENTOS = [
@@ -581,6 +582,7 @@ function SelectorAbogado({ s, abogados = [], onListo, onAviso }) {
 export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin = false, abogados = [], onCambio, aviso = null, onAviso }) {
   const [evento, setEvento] = useState(null); // el evento rápido abierto
   const [editando, setEditando] = useState(false);
+  const [editTitular, setEditTitular] = useState(false); // 🚗 29/12: la hoja del cartelito «Titular del auto»
 
   const alertas = s.alertas || [];
   const paso = s.paso_portal;
@@ -606,7 +608,16 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
       </div>
       {esAdmin && <AvisoAsignacion aviso={aviso} onCerrar={() => onAviso?.(null)} />}
 
-      {/* 🚗 23/12/2026: el cliente NO es el titular del auto (o no se sabe) → no pedir la mediación de una. */}
+      {/* 🚗 29/12/2026: el cartelito «Titular del auto» (titular sí / no / en trámite + el papel). Lo toca el
+          abogado del caso o el admin para corregirlo (queda en la bitácora). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={ETIQ}>Titular del auto</span>
+        <CartelTitular s={s} onClick={puedeEditar || esAdmin ? () => setEditTitular(true) : undefined} />
+      </div>
+      {editTitular && <ModalTitular s={s} onCerrar={() => setEditTitular(false)} onGuardado={onCambio} />}
+
+      {/* 🚗 23/12/2026: el cliente NO es el titular del auto (o no se sabe) → no pedir la mediación de una.
+          🆕 29/12: el aviso dice qué papel tiene; «En trámite» va en azul (no es un «ojo»). */}
       {s.ojo_titular && (
         <p
           role="alert"
@@ -617,6 +628,12 @@ export default function SiniestroReclamoPanel({ s, puedeEditar = false, esAdmin 
           }`}
         >
           🚗 {s.ojo_titular}
+        </p>
+      )}
+      {s.es_titular === "TRAMITE" && (
+        <p className="rounded-xl border border-duo-azul/30 bg-duo-azul-soft px-3 py-2.5 text-[14px] font-extrabold text-blue-900 dark:bg-[var(--color-duo-azul-soft-dark)] dark:text-blue-200">
+          🚗 Transferencia en trámite
+          {s.papel_auto === "NINGUNO" ? " · sin papeles" : s.papel_auto && s.papel_auto !== "NS" ? ` · tiene ${datosTitular("TRAMITE", s.papel_auto).papel}` : ""}.
         </p>
       )}
 

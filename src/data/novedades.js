@@ -19,6 +19,17 @@
 
 export const NOVEDADES = [
   {
+    id: "2026-12-29-titular-papel",
+    fecha: "2026-12-29",
+    emoji: "🚗",
+    titulo: "Siniestros: titular del auto y qué papel tiene",
+    texto:
+      "Al cargar un siniestro, la pregunta «¿El cliente es el titular del auto?» ahora tiene «En trámite». Si no es " +
+      "«Sí», pregunta qué papel tiene: 08 firmado, 08 en blanco o ningún papel. El abogado lo ve en un cartelito " +
+      "(ej. «⚠️ Titular: No · 08 firmado») y lo puede corregir tocándolo.",
+    link: { to: "/siniestros", texto: "Ver siniestros" },
+  },
+  {
     id: "2026-12-29-siniestros-4-etapas",
     fecha: "2026-12-29",
     emoji: "👣",

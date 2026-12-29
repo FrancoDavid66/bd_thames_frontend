@@ -73,6 +73,7 @@ import { addEvento, descartarSiniestro, eventoReclamo, getEventosBySiniestro, ge
 import fotoTuveUnChoque from "../../assets/logos/tuveunchoque.jpg";
 import Planilla from "../planilla/Planilla";
 import { BotonPanel, Marca, PatenteChica } from "../planilla/PiezasPlanilla";
+import { CartelTitular, marcaTitular } from "./CartelTitular";
 import { diasDesde, mensajeDe, primerNombre } from "../planilla/planillaUtils";
 import { Avatar } from "../gestoria/Piezas";
 import { fechaCorta, linkWhatsApp, plata } from "../gestoria/gestoriaUtils";
@@ -463,12 +464,12 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
       marcas: (s) =>
         [
           esAbogado && s.nuevo_para_abogado && { txt: "🆕 Nuevo", tono: "azul" },
+          // 🚗 29/12: el cartelito «Titular del auto» (titular sí/no/en trámite + el papel). Al abogado, siempre;
+          //    a los demás, cuando hay dato (los viejos sin dato no llenan la lista de grises).
+          s.estado !== "CERRADO" && (esAbogado || s.es_titular) && marcaTitular(s),
           // 📱 23/12: lo cargó el cliente desde el link de la app (y si no se encontró / no coincide la póliza).
           s.origen === "APP_CLIENTE" && { txt: "📱 Cargado por el cliente", tono: "violeta" },
           s.origen === "APP_CLIENTE" && !s.poliza_verificada && s.estado !== "CERRADO" && { txt: "Póliza sin verificar", tono: "ambar" },
-          // 🚗 23/12: el cliente NO es el titular del auto (o no se sabe) → el abogado no pide la mediación de una.
-          s.estado !== "CERRADO" && s.es_titular === "NO" && { txt: "⚠️ No es titular", tono: "rojo" },
-          s.estado !== "CERRADO" && s.es_titular === "NS" && { txt: "¿Es titular?", tono: "ambar" },
           s.estado !== "CERRADO" && !s.fotos_count && { txt: "Sin fotos", tono: "ambar" },
           // 18/11: con abogado y todavía sin presentar no hay N° de reclamo: no se marca (era ruido).
           !["SIN_CONTACTAR", "PENDIENTE", SIN_RESPUESTA, "CERRADO"].includes(s.estado) && !s.nro_reclamo_cia && !antesDePresentar(s) && { txt: "Sin N° de reclamo", tono: "ambar" },
@@ -868,16 +869,9 @@ export default function PlanillaSiniestros({ onEditar, onBorrar, isWebAdmin = fa
               : null,
           ],
           // 🚗 23/12: ¿es el titular del auto? (a quién le pagan, si hace falta un 08).
-          [
-            "Titular del auto",
-            d.es_titular === "NO" ? (
-              <Marca key="tit" tono="rojo">⚠️ No es el titular</Marca>
-            ) : d.es_titular === "NS" ? (
-              <Marca key="tit" tono="ambar">No sabe</Marca>
-            ) : d.es_titular === "SI" ? (
-              "Sí, es el titular"
-            ) : null,
-          ],
+          // 🆕 29/12: el cartelito (sí / no / en trámite) y el papel que tiene (título, 08 firmado, 08 en blanco…).
+          ["Titular del auto", d.es_titular ? <CartelTitular key="tit" s={d} sinPapel /> : null],
+          ["Papel del auto", d.papel_auto_label || null],
           ["Lo lleva", d.abogado_nombre ? `⚖️ ${d.abogado_nombre}` : null],
           // 🔗 La póliza abre su ficha en otra pestaña.
           [

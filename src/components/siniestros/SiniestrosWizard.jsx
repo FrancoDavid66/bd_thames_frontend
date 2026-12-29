@@ -44,6 +44,7 @@ import { toast } from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
 
 import SiniestroFotosPanel from "./SiniestroFotosPanel";
+import { CartelTitular, TITULAR_OPCIONES, papelesPara } from "./CartelTitular";
 
 /* ── Tipos de siniestro (tono por tipo) ── */
 const TIPOS = [
@@ -64,11 +65,8 @@ const esChoque = (resp) => resp === "CHOCO" || resp === "CHOCARON";
 
 /* ── 🚗 23/12/2026: ¿el cliente es el TITULAR del auto? (define a quién le pagan y si hace falta un 08).
       Si NO es el titular, el abogado no pide la mediación de una: Franco lo llama primero. ── */
-const ES_TITULAR = [
-  { key: "SI", label: "Sí" },
-  { key: "NO", label: "No" },
-  { key: "NS", label: "No sabe" },
-];
+// 🆕 29/12/2026: + «En trámite» y el papel del auto (ver CartelTitular.jsx: el cartelito del abogado).
+const ES_TITULAR = TITULAR_OPCIONES;
 
 // tono → clases (activo / inactivo)
 const TIPO_CLASES = {
@@ -89,7 +87,7 @@ const STEPS = [
 
 const EMPTY = {
   cliente: "", poliza: "", estado: "SIN_CONTACTAR", fecha_siniestro: "",
-  nro_reclamo_cia: "", responsabilidad: "CHOCO", que_reclama: "", es_titular: "",
+  nro_reclamo_cia: "", responsabilidad: "CHOCO", que_reclama: "", es_titular: "", papel_auto: "",
   marca_auto: "", modelo_auto: "", ano_auto: "", patente: "",
   descripcion: "", tercero_nombre: "", tercero_telefono: "",
   tercero_patente: "", tercero_compania: "", tercero_poliza: "",
@@ -390,8 +388,9 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
       // ⚖️ Qué se reclama: solo en choques (en robo/incendio/otro va vacío).
       payload.que_reclama     = esChoque(payload.responsabilidad) ? (form.que_reclama || "") : "";
       payload.descripcion     = String(form.descripcion || "").trim();
-      // 🚗 ¿Es el titular del auto? SI · NO · NS · "" (sin dato, solo en los viejos).
+      // 🚗 ¿Es el titular del auto? SI · NO · TRAMITE · NS · "" (sin dato, solo en los viejos) + 📄 el papel (29/12).
       payload.es_titular      = form.es_titular || "";
+      payload.papel_auto      = form.es_titular ? form.papel_auto || "" : "";
 
       const anoNum = Number(form.ano_auto);
       if (Number.isFinite(anoNum) && anoNum > 1900 && anoNum < 2100) payload.ano_auto = anoNum;
@@ -724,7 +723,7 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
                   <div className="mt-2">
                     <p className="text-sm font-semibold text-titulo dark:text-titulo-dark">¿El cliente es el titular del auto?</p>
                     <p className="text-xs text-suave dark:text-suave-dark mb-2">El auto está a su nombre (título / cédula verde).</p>
-                    <div className="grid grid-cols-3 gap-2" role="group" aria-label="¿El cliente es el titular del auto?">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="¿El cliente es el titular del auto?">
                       {ES_TITULAR.map(({ key, label }) => {
                         const active = form.es_titular === key;
                         const alerta = key === "NO";
@@ -733,7 +732,12 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
                             key={key}
                             type="button"
                             aria-pressed={active}
-                            onClick={() => set("es_titular", key)}
+                            onClick={() => {
+                              set("es_titular", key);
+                              // Sí → el papel es el título; si deja de ser «Sí», el título no va.
+                              if (key === "SI") set("papel_auto", "TITULO");
+                              else if (form.papel_auto === "TITULO") set("papel_auto", "");
+                            }}
                             className={`min-h-[44px] rounded-lg border-2 px-2 text-sm font-semibold transition-colors ${
                               active
                                 ? alerta
@@ -747,8 +751,36 @@ export default function SiniestrosWizard({ isOpen, onClose, onSubmit, initialDat
                         );
                       })}
                     </div>
-                    {form.es_titular === "NO" && (
-                      <p className="text-xs mt-2 font-semibold text-duo-rojo">⚠️ Le va a salir al abogado: «Ojo: no es el titular del auto».</p>
+                    {/* 📄 29/12: ¿qué papel tiene? (solo si no es «Sí»; no es obligatorio) */}
+                    {form.es_titular && form.es_titular !== "SI" && (
+                      <div className="mt-3">
+                        <p className="text-sm font-semibold text-titulo dark:text-titulo-dark">¿Qué papel tiene del auto?</p>
+                        <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="¿Qué papel tiene del auto?">
+                          {papelesPara(form.es_titular).map(({ key, label }) => {
+                            const active = form.papel_auto === key;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => set("papel_auto", key)}
+                                className={`min-h-[44px] rounded-lg border-2 px-2 text-sm font-semibold transition-colors ${
+                                  active
+                                    ? "bg-duo-azul-soft dark:bg-[var(--color-duo-azul-soft-dark)] border-duo-azul text-duo-azul"
+                                    : "bg-surface dark:bg-surface-dark border-linea dark:border-linea-dark text-titulo dark:text-titulo-dark hover:border-duo-azul"
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {form.es_titular && (
+                      <p className="text-xs mt-2 flex flex-wrap items-center gap-1.5 text-suave dark:text-suave-dark">
+                        Le va a salir al abogado: <CartelTitular s={form} />
+                      </p>
                     )}
                     {!form.es_titular && !initialData && (
                       <p className="text-xs mt-2 text-suave dark:text-suave-dark">Elegí una para seguir.</p>
