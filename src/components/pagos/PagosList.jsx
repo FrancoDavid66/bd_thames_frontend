@@ -30,6 +30,8 @@ import { marcarCuotaComoPagada } from "../../store/slices/pagosSlice";
 import { BotonDescargarPDF, BotonImprimirTicket } from "./Comprobante";
 // 🧾 Modales de cobro unificados (Forma de pago + Confirmar + Traspaso)
 import ModalFormaPago, { ConfirmarPagoModal, RegistrarTraspasoModal } from "./ModalesCobro";
+// 🧾 30/12/2026: el recibo del cliente al lado de cada cobro
+import ReciboCliente from "./ReciboCliente";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "/api/";
 
@@ -1216,6 +1218,8 @@ const CuotaRow = memo(
                     <BotonImprimirTicket cliente={model?.pol?.cliente} poliza={model?.pol} cuota={cuotaPdf || cuota} label="Ticket"
                       className="w-full h-10 px-3 rounded-lg border border-linea dark:border-linea-dark bg-surface dark:bg-surface-dark hover:brightness-95 text-titulo dark:text-titulo-dark text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5" />
                   </div>
+                  {/* 🧾 30/12/2026: el recibo que mandó el cliente (Mercado Pago / banco), guardado en este cobro. */}
+                  <ReciboCliente key={`${cuota.id}-${cuota.recibo_url || ""}`} cuota={cuota} className="flex-1" />
                 </div>
               )}
             </div>
@@ -1266,7 +1270,7 @@ const CuotaRow = memo(
     if (a === b) return true;
     if (a?.isObsOpen !== b?.isObsOpen) return false;
     const ca = a?.cuota, cb = b?.cuota;
-    if (ca?.id !== cb?.id || ca?.pagado !== cb?.pagado || ca?.monto !== cb?.monto || ca?.fecha_vencimiento !== cb?.fecha_vencimiento || ca?.fecha_pago !== cb?.fecha_pago || ca?.observaciones_pago !== cb?.observaciones_pago || ca?.ultima_observacion_pago !== cb?.ultima_observacion_pago || a?.nombreCompleto !== b?.nombreCompleto || a?.patente !== b?.patente || a?.modelo !== b?.modelo) return false;
+    if (ca?.id !== cb?.id || ca?.pagado !== cb?.pagado || ca?.monto !== cb?.monto || ca?.fecha_vencimiento !== cb?.fecha_vencimiento || ca?.fecha_pago !== cb?.fecha_pago || ca?.observaciones_pago !== cb?.observaciones_pago || ca?.recibo_url !== cb?.recibo_url || ca?.ultima_observacion_pago !== cb?.ultima_observacion_pago || a?.nombreCompleto !== b?.nombreCompleto || a?.patente !== b?.patente || a?.modelo !== b?.modelo) return false;
     return true;
   }
 );

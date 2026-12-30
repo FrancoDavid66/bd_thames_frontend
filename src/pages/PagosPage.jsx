@@ -131,6 +131,10 @@ function normalizeCuotaFlat(item) {
     pago_registrado_en: it?.pago_registrado_en ?? null,
     pago_hm: String(it?.pago_hm ?? "").trim(),
     pago_hm_full: String(it?.pago_hm_full ?? "").trim(),
+    // 🧾 30/12/2026: el recibo que mandó el cliente (ver components/pagos/ReciboCliente.jsx)
+    recibo_url: String(it?.recibo_url ?? "").trim(),
+    recibo_subido_en: it?.recibo_subido_en ?? null,
+    recibo_subido_por_nombre: String(it?.recibo_subido_por_nombre ?? "").trim(),
     observaciones: String(it?.observaciones ?? "").trim(),
     observaciones_pago: String(it?.observaciones ?? "").trim(),
     ultima_observacion_pago: String(it?.ultima_observacion_pago ?? "").trim(),
