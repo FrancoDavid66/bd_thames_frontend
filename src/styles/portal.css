@@ -302,3 +302,8 @@
     transition: none !important;
   }
 }
+
+/* 🧾 30/12/2026: hoja que sube desde abajo (¿Cómo querés pagar?). */
+@keyframes portal-sube { from { transform: translateY(100%); } to { transform: none; } }
+.portal-sube { animation: portal-sube .28s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .portal-sube { animation: none; } }

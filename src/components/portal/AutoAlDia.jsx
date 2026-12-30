@@ -51,6 +51,15 @@ function Chapa({ patente }) {
 }
 
 /* 🎯 La tarjeta de entrada (en «Mi perfil» y arriba de «Mis seguros»). */
+/** 🚗 30/12/2026 (Franco): «Poné tu Gol al día», con el MODELO y no la patente.
+ *  «GOL TREND 1.6» → «Gol». Sin modelo → la marca; sin nada → la patente. */
+function nombreDelAuto(auto) {
+  const palabra = String(auto?.modelo || "").trim().split(/\s+/)[0]
+    || String(auto?.auto || "").trim().split(/\s+/).slice(-1)[0] || "";
+  if (!palabra) return auto?.patente || "auto";
+  return palabra.charAt(0).toUpperCase() + palabra.slice(1).toLowerCase();
+}
+
 export function TarjetaAutoAlDia({ auto, onAbrir, compacta = false }) {
   if (!auto) return null;
   const pct = Math.round((auto.al_dia / auto.total) * 100);
@@ -78,12 +87,12 @@ export function TarjetaAutoAlDia({ auto, onAbrir, compacta = false }) {
       </span>
       <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>
-          {auto.descuento_activo ? `Su ${auto.patente} está al día` : `Ponga su ${auto.patente} al día`}
+          {auto.descuento_activo ? `Tu ${nombreDelAuto(auto)} está al día` : `Poné tu ${nombreDelAuto(auto)} al día`}
         </span>
         <span style={{ fontSize: 13, color: "var(--t2)" }}>
           {auto.descuento_activo
-            ? `Paga ${plata(auto.precio_con_descuento)} en vez de ${plata(auto.precio)}`
-            : `Cargue sus papeles y pague ${plata(auto.descuento)} menos por cuota`}
+            ? `Pagás ${plata(auto.precio_con_descuento)} en vez de ${plata(auto.precio)}`
+            : `Cargá tus papeles y pagá ${plata(auto.descuento)} menos por cuota`}
         </span>
       </span>
     </button>

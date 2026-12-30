@@ -22,7 +22,8 @@
 // Antes se mostraba el código de barras siempre; el que pagaba por Mercado
 // Pago veía unas barras y no sabía qué hacer con ellas.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 // 🏷️ "Pagarnos a Thames" / "Pagarnos a Malvinas": según la oficina del cliente.
 import { useMarca } from "../../marca/MarcaContext";
@@ -321,41 +322,59 @@ function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
   //    Es la etiqueta de oferta del súper: el precio tachado al lado del
   //    nuevo, así la diferencia se ve sin hacer cuentas.
 
-  return (
+  useBloquearScroll();
+
+  // 🐛 30/12/2026 (Franco: «el scroll no funciona, scrollea toda la app y se ve feo»):
+  //    1) Se dibuja AFUERA de la tarjeta del cupón (createPortal a la raíz .portal): adentro
+  //       quedaba encerrado en la tarjeta (un padre con animación hace que «fixed» no sea la pantalla).
+  //    2) Mientras está abierta, la página de atrás NO se mueve (useBloquearScroll).
+  //    3) Es una hoja que sube desde abajo, como en las apps de bancos, y solo scrollea su contenido.
+  const raiz = (typeof document !== "undefined" && document.querySelector(".portal")) || document.body;
+
+  return createPortal(
     <div
       className="portal-fadein"
       onClick={onCerrar}
       style={{
         position: "fixed", inset: 0, zIndex: 210,
-        background: "rgba(0,0,0,.72)",
-        backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)",
-        display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+        background: "rgba(0,0,0,.5)",
+        display: "flex", alignItems: "flex-end", justifyContent: "center",
       }}
     >
       <div
-        className="portal-hoja"
+        className="portal-sube"
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="¿Cómo querés pagar?"
         style={{
-          background: "var(--card)", borderRadius: 22, width: "100%", maxWidth: 380,
-          maxHeight: "88vh", overflow: "auto",
-          boxShadow: "0 24px 60px rgba(0,0,0,.5)",
+          background: "var(--card)", borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 412,
+          maxHeight: "92dvh", display: "flex", flexDirection: "column",
+          boxShadow: "0 -12px 40px rgba(0,0,0,.25)",
         }}
       >
+        {/* La rayita de arriba: avisa que es una hoja que se puede cerrar. */}
+        <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 2px" }}>
+          <span style={{ width: 40, height: 5, borderRadius: 99, background: "var(--div)", filter: "brightness(.85)" }} />
+        </div>
         <div
           style={{
             display: "flex", alignItems: "center", justifyContent: "space-between",
-            gap: 12, padding: "18px 20px 14px", borderBottom: "1px solid var(--div)",
+            gap: 12, padding: "8px 20px 14px",
           }}
         >
-          <b style={{ fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>
-            ¿Cómo nos pagás?
-          </b>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <b style={{ fontSize: 19, fontWeight: 750, letterSpacing: "-.02em" }}>¿Cómo querés pagar?</b>
+            <span style={{ fontSize: 13.5, color: "var(--t2)" }}>
+              Tu cuota: <b style={{ color: "var(--t1)", fontWeight: 650 }}>{money(monto)}</b>
+            </span>
+          </div>
           <button
             onClick={onCerrar}
             aria-label="Cerrar"
             style={{
-              height: 30, width: 30, border: "none", borderRadius: "50%",
-              background: "var(--bg)", color: "var(--t2)", fontSize: 17, lineHeight: 1,
+              height: 34, width: 34, border: "none", borderRadius: "50%",
+              background: "var(--bg)", color: "var(--t2)", fontSize: 19, lineHeight: 1,
               cursor: "pointer", flexShrink: 0, fontFamily: "inherit",
             }}
           >
@@ -363,19 +382,12 @@ function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
           </button>
         </div>
 
-        <div style={{ padding: "16px 20px 22px" }}>
-          {/* 🏷️ El precio original, el punto de comparación de las dos opciones. */}
-          <div
-            style={{
-              display: "flex", justifyContent: "space-between", alignItems: "baseline",
-              gap: 12, padding: "11px 15px", marginBottom: 12, borderRadius: 14,
-              background: "var(--bg)", border: "1px dashed var(--div)",
-            }}
-          >
-            <small style={{ fontSize: 12.5, color: "var(--t2)" }}>Precio original</small>
-            <b style={{ fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>{money(monto)}</b>
-          </div>
-
+        <div
+          style={{
+            padding: "2px 20px calc(22px + env(safe-area-inset-bottom))",
+            overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch",
+          }}
+        >
           {/* 💵 EFECTIVO — destacado. Es el que conviene a los dos: el cliente
               paga menos y a la oficina no le cuesta comisión bancaria. */}
           <button
@@ -427,8 +439,8 @@ function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
             </span>
             <span style={{ display: "block", fontSize: 12, color: "var(--ok)", marginTop: 7, fontWeight: 600 }}>
               {ahorro > 0
-                ? `Ahorrás ${money(ahorro)} contra el precio original`
-                : "Mismo precio que el original"}
+                ? `Ahorrás ${money(ahorro)}`
+                : "Mismo precio que tu cuota"}
             </span>
           </button>
 
@@ -476,14 +488,30 @@ function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
             </span>
             <span style={{ display: "block", fontSize: 12, color: "var(--t2)", marginTop: 7 }}>
               {rec > 0
-                ? `Son ${money(rec)} más que el precio original`
-                : "Mismo precio que el original"}
+                ? `Son ${money(rec)} más que tu cuota`
+                : "Mismo precio que tu cuota"}
             </span>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    raiz,
   );
+}
+
+/* 🔒 Mientras hay una hoja abierta, la página de atrás queda quieta (también en iPhone).
+   Guarda dónde estaba y la deja ahí al cerrar. */
+function useBloquearScroll() {
+  useEffect(() => {
+    const y = window.scrollY;
+    const b = document.body.style;
+    const antes = { position: b.position, top: b.top, left: b.left, right: b.right, width: b.width, overflow: b.overflow };
+    Object.assign(b, { position: "fixed", top: `-${y}px`, left: "0", right: "0", width: "100%", overflow: "hidden" });
+    return () => {
+      Object.assign(b, antes);
+      window.scrollTo(0, y);
+    };
+  }, []);
 }
 
 /* ══════════════════ Botones para mandar el comprobante ══════════════════
