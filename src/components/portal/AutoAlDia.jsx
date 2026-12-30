@@ -19,6 +19,7 @@ import toast from "react-hot-toast";
 import { uploadToCloudinary } from "../../utils/cloudinary";
 import { comprimirImagen } from "../../utils/comprimirImagen";
 import { IconAtras } from "./Iconos";
+import Icono3D from "./Icono3D";
 import { waLink } from "./utils";
 import { SlotFoto } from "./MiPerfil";
 
@@ -33,13 +34,11 @@ const CHIP = {
   falta: { txt: "Falta cargar", bg: "var(--bg)", fg: "var(--t2)" },
 };
 
+/* 🎨 30/12/2026: íconos 3D. Licencia = credencial, VTV = tilde verde (la verificación),
+   cédula verde = libreta verde, título = hoja, fotos = cámara. */
+const ICONO_PAPEL = { LICENCIA: "dni", VTV: "tick", CEDULA: "cedula", TITULO: "papeles", FOTOS: "camara" };
 function Icono({ tipo }) {
-  const p = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-  if (tipo === "LICENCIA") return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="8.5" cy="11" r="2" /><path d="M6 15.5c.6-1.2 1.6-1.8 2.5-1.8s1.9.6 2.5 1.8M14 10h4M14 13.5h3" /></svg>;
-  if (tipo === "VTV") return <svg {...p}><path d="M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6l7-3z" /><path d="M8.8 12.2l2.2 2.2 4.3-4.4" /></svg>;
-  if (tipo === "CEDULA") return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M7 14.5h10M8.2 14.5l1.2-3h5.2l1.2 3" /></svg>;
-  if (tipo === "TITULO") return <svg {...p}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>;
-  return <svg {...p}><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+  return <Icono3D nombre={ICONO_PAPEL[tipo] || "papeles"} size={28} />;
 }
 
 function Chapa({ patente }) {
@@ -342,7 +341,7 @@ export default function AutoAlDia({ auto, portalBase, token, fotosAuto, waOficin
             return (
               <button key={p.tipo} type="button" onClick={() => setAbierto(p.tipo)}
                       style={{ background: "var(--card)", border: "var(--lista-borde)", borderRadius: 16, padding: "11px 14px", display: "flex", gap: 12, alignItems: "center", boxShadow: "var(--lista-sombra)", cursor: "pointer", fontFamily: "inherit", color: "var(--t1)", textAlign: "left" }}>
-                <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--m-soft)", color: "var(--m)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <Icono tipo={p.tipo} />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>

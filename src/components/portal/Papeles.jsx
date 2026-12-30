@@ -7,7 +7,7 @@
 // explicación hace que el cliente crea que el portal está roto.
 
 import { Seccion, Lista, Fila, Vacio } from "./Lista";
-import { IconDoc, IconChat, IconAlerta } from "./Iconos";
+import Icono3D from "./Icono3D"; // 🎨 30/12/2026: íconos 3D
 import { waLink } from "./utils";
 
 /**
@@ -65,7 +65,7 @@ export default function Papeles({ polizas = [], onVerDoc, nombreCliente }) {
             <Fila
               key={`${d.url}-${i}`}
               primera={i === 0}
-              icono={<IconDoc />}
+              icono={<Icono3D nombre="papeles" size={28} />}
               titulo={d.titulo}
               sub={d.sub}
               onClick={() => onVerDoc({ url: d.url, nombre: d.titulo })}
@@ -101,14 +101,14 @@ export default function Papeles({ polizas = [], onVerDoc, nombreCliente }) {
           <Lista>
             <Fila
               primera
-              icono={<IconChat />}
+              icono={<Icono3D nombre="whatsapp" size={28} />}
               tono="ok"
               titulo="Consultar por WhatsApp"
               sub="Te respondemos en el día"
               href={waLink(wa, `Hola, soy ${nombreCliente || ""}.`)}
             />
             <Fila
-              icono={<IconAlerta />}
+              icono={<Icono3D nombre="siniestro" size={28} />}
               tono="alerta"
               titulo="Tuve un choque o me robaron"
               sub="Avisanos y te guiamos"

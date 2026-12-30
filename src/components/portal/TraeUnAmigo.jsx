@@ -10,6 +10,7 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
+import Icono3D from "./Icono3D";
 
 const money = (n) => `$${Number(n || 0).toLocaleString("es-AR")}`;
 const fecha = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "");
@@ -55,11 +56,11 @@ export default function TraeUnAmigo({ club, nombreCliente }) {
             aria-hidden="true"
             style={{
               width: 44, height: 44, borderRadius: 14, flexShrink: 0, display: "flex",
-              alignItems: "center", justifyContent: "center", fontSize: 22,
-              background: "color-mix(in srgb, var(--m) 14%, transparent)",
+              alignItems: "center", justifyContent: "center",
+              background: "color-mix(in srgb, var(--m) 10%, transparent)",
             }}
           >
-            🤝
+            <Icono3D nombre="amigo" size={30} />
           </span>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 17, fontWeight: 800 }}>Invitá a un amigo y ganá {money(club.premio_amigo)}</span>
@@ -137,7 +138,7 @@ export function BienvenidaAmigo({ bienvenida }) {
         display: "flex", gap: 14, alignItems: "center",
       }}
     >
-      <span aria-hidden="true" style={{ fontSize: 26, flexShrink: 0 }}>🎁</span>
+      <Icono3D nombre="regalo" size={36} />
       <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>
           {money(bienvenida.monto)} menos en tu cuota{bienvenida.cuota_vence ? ` del ${fecha(bienvenida.cuota_vence)}` : ""}

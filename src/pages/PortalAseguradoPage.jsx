@@ -55,7 +55,8 @@ import AutoAlDia, { TarjetaAutoAlDia } from "../components/portal/AutoAlDia"; //
 import TraeUnAmigo, { BienvenidaAmigo } from "../components/portal/TraeUnAmigo"; // 🤝 30/12/2026
 import BienvenidaClub from "../components/portal/BienvenidaClub";
 import { Seccion, Lista, Fila, Chip, Vacio } from "../components/portal/Lista";
-import { IconoTipo, IconDoc, IconAlerta, IconTick, IconAbajo, IconReloj, IconAuto } from "../components/portal/Iconos";
+import { IconAlerta, IconTick, IconAbajo, IconReloj } from "../components/portal/Iconos";
+import Icono3D, { Icono3DTipo } from "../components/portal/Icono3D"; // 🎨 30/12/2026: íconos 3D
 import {
   money, fmt, fmtLargo, situacionPago, contarVencidos, deudaTotal, hayDeudaSinPrecio,
   proximoPago, tituloSeguros, nombreBien, tipoIcono, waLink, capitalizar, pagosDe,
@@ -416,7 +417,7 @@ export default function PortalAseguradoPage() {
                 color: "var(--al)", display: "grid", placeItems: "center", margin: "0 auto 14px",
               }}
             >
-              <IconAlerta size={26} />
+              <Icono3D nombre="alerta" size={32} />
             </div>
             <h1 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 8px" }}>
               {error ? "No pudimos abrir tu portal" : "No hay nada para mostrar"}
@@ -689,7 +690,7 @@ export default function PortalAseguradoPage() {
               <a
                 href={`#/siniestro?t=${encodeURIComponent(token || "")}`}
                 style={{
-                  marginTop: 16, width: "100%", textAlign: "left", textDecoration: "none",
+                  margin: "16px 16px 0", width: "calc(100% - 32px)", textAlign: "left", textDecoration: "none",
                   background: "var(--card)", border: "var(--lista-borde)", borderRadius: 18,
                   boxShadow: "var(--lista-sombra)", padding: "14px 16px", display: "flex",
                   gap: 14, alignItems: "center", fontFamily: "inherit", color: "var(--t1)",
@@ -699,11 +700,11 @@ export default function PortalAseguradoPage() {
                   aria-hidden="true"
                   style={{
                     width: 46, height: 46, borderRadius: 14, flexShrink: 0, display: "flex",
-                    alignItems: "center", justifyContent: "center", fontSize: 22,
-                    background: "color-mix(in srgb, var(--m) 14%, transparent)",
+                    alignItems: "center", justifyContent: "center",
+                    background: "color-mix(in srgb, var(--m) 10%, transparent)",
                   }}
                 >
-                  🚨
+                  <Icono3D nombre="siniestro" size={32} />
                 </span>
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span style={{ fontSize: 15, fontWeight: 700 }}>¿Tuviste un siniestro?</span>
@@ -854,7 +855,7 @@ function FichasSeguro({ items, onVerDoc }) {
             key={f.id}
             i={i}
             primera={i === 0}
-            icono={<IconoTipo tipo={tipoIcono(f)} size={23} w={1.9} />}
+            icono={<Icono3DTipo tipo={tipoIcono(f)} size={30} />}
             tono="marca"
             titulo={[nombreBien(f), f.anio].filter(Boolean).join(" ")}
             sub={
@@ -909,7 +910,7 @@ function Siniestros({ items, onAbrir }) {
           key={s.id}
           i={i}
           primera={i === 0}
-          icono={s.abierto ? <IconAlerta size={21} /> : <IconTick size={19} />}
+          icono={<Icono3D nombre={s.abierto ? "siniestro" : "tick"} size={28} />}
           tono={s.abierto ? "aviso" : "ok"}
           resaltado={!s.abierto}
           titulo={[s.titulo || s.que_paso, s.patente].filter(Boolean).join(" · ")}
@@ -940,7 +941,7 @@ function Tramites({ items }) {
           key={t.numero}
           i={i}
           primera={i === 0}
-          icono={t.con_vehiculo ? <IconAuto size={21} /> : <IconDoc size={21} />}
+          icono={<Icono3D nombre={t.con_vehiculo ? "auto" : "tramite"} size={28} />}
           tono="ok"
           resaltado={t.listo}
           titulo={[t.tipo_txt, t.patente].filter(Boolean).join(" · ")}
@@ -975,7 +976,7 @@ function CasosLegales({ casos }) {
           key={c.numero}
           i={i}
           primera={i === 0}
-          icono={<IconDoc size={21} />}
+          icono={<Icono3D nombre="legal" size={28} />}
           titulo={c.tema_label}
           sub={
             <>
@@ -1052,7 +1053,7 @@ function FilaSeguro({ poliza, onClick, primera, i = 0 }) {
     <Fila
       primera={primera}
       i={i}
-      icono={<IconoTipo tipo={tipoIcono(poliza)} size={23} w={1.9} />}
+      icono={<Icono3DTipo tipo={tipoIcono(poliza)} size={30} />}
       tono="marca"
       titulo={nombreBien(poliza)}
       sub={sub}
@@ -1136,7 +1137,7 @@ function PantallaGrua({ polizas = [] }) {
             <Fila
               primera={i === 0}
               i={i}
-              icono={g.disponible ? <IconAlerta /> : <IconReloj />}
+              icono={<Icono3D nombre={g.disponible ? "grua" : "reloj"} size={28} />}
               tono={g.disponible ? "alerta" : "aviso"}
               resaltado
               titulo={nombreBien(p)}
@@ -1207,7 +1208,7 @@ function DetallePoliza({
           <Lista>
             <Fila
               primera
-              icono={<IconAlerta />}
+              icono={<Icono3D nombre={s.estado === "vencido" ? "alerta" : "reloj"} size={28} />}
               tono={s.estado === "vencido" ? "alerta" : "aviso"}
               resaltado={s.estado === "vencido"}
               titulo={
@@ -1324,7 +1325,7 @@ function DetallePoliza({
             <Fila
               key={`${d.url}-${i}`}
               primera={i === 0}
-              icono={<IconDoc />}
+              icono={<Icono3D nombre="papeles" size={28} />}
               titulo={nombreLindoDoc(d.tipo, d.nombre)}
               sub="Ver documento"
               onClick={() => onVerDoc({ url: d.url, nombre: nombreLindoDoc(d.tipo, d.nombre) })}

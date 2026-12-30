@@ -29,9 +29,9 @@ import toast from "react-hot-toast";
 import { useMarca } from "../../marca/MarcaContext";
 import { uploadToCloudinary } from "../../utils/cloudinary";
 import {
-  IconCelular, IconLocal, IconEfectivo, IconTransfer,
   IconCodigo, IconChevron, IconAtras, IconFoto, IconChat, IconClip, IconAbajo,
 } from "./Iconos";
+import Icono3D from "./Icono3D"; // 🎨 30/12/2026: íconos 3D (billete, celular, local)
 import {
   money, montoEfectivo, recargoTransferencia, ajustesDe, descuentoFijo, textoDescuento,
   waLink, waCita, waFuerte,
@@ -39,9 +39,9 @@ import {
 
 /* Las tres de la pantalla principal. */
 const FORMAS = [
-  { k: "mp",     nom: "Mercado Pago",         sub: "Con tu celular",              Icono: IconCelular, tono: "marca", chip: "Gratis", tonoChip: "ok" },
-  { k: "rp",     nom: "Rapipago o Pago Fácil", sub: "Con plata en mano",           Icono: IconLocal,   tono: "aviso", chip: "Gratis", tonoChip: "ok" },
-  { k: "thames", nom: "Pagarnos a Thames",     sub: "En efectivo o por transferencia", Icono: IconEfectivo, tono: "ok", chip: "Ver",  tonoChip: "marca" },
+  { k: "mp",     nom: "Mercado Pago",         sub: "Con tu celular",              ic: "celular",  tono: "marca", chip: "Gratis", tonoChip: "ok" },
+  { k: "rp",     nom: "Rapipago o Pago Fácil", sub: "Con plata en mano",           ic: "tienda",   tono: "aviso", chip: "Gratis", tonoChip: "ok" },
+  { k: "thames", nom: "Pagarnos a Thames",     sub: "En efectivo o por transferencia", ic: "efectivo", tono: "ok", chip: "Ver",  tonoChip: "marca" },
 ];
 
 /* 🏪 EXCEPCIONES DE FORMA DE PAGO — hoy no hay ninguna.
@@ -407,7 +407,7 @@ function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
-                <IconEfectivo />
+                <Icono3D nombre="efectivo" size={30} />
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ display: "block", fontSize: 15, fontWeight: 650, letterSpacing: "-.015em" }}>
@@ -462,7 +462,7 @@ function ModalThames({ monto, compania, poliza = null, onElegir, onCerrar }) {
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
-                <IconTransfer />
+                <Icono3D nombre="transferencia" size={30} />
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ display: "block", fontSize: 15, fontWeight: 650, letterSpacing: "-.015em" }}>
@@ -680,7 +680,7 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
           <div style={{ display: "grid", gap: 9 }}>
             {/* 🏪 Solo las formas que ESTA compañía acepta de verdad.
                    Ver FORMAS_POR_COMPANIA arriba. */}
-            {_formas.map(({ k, nom, sub, Icono, tono, chip, tonoChip }) => {
+            {_formas.map(({ k, nom, sub, ic, tono, chip, tonoChip }) => {
               const t = TONOS[tono];
               const tc = TONOS[tonoChip];
               return (
@@ -702,7 +702,7 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
                       alignItems: "center", justifyContent: "center",
                     }}
                   >
-                    <Icono />
+                    <Icono3D nombre={ic} size={28} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, letterSpacing: "-.01em" }}>
@@ -741,10 +741,10 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
 
   /* ── Paso 2: el detalle de la forma elegida ── */
   const DEFS = {
-    mp: { nom: "Mercado Pago",              Icono: IconCelular,  tono: "marca" },
-    rp: { nom: "Rapipago o Pago Fácil",     Icono: IconLocal,    tono: "aviso" },
-    ef: { nom: "En efectivo, en la oficina", Icono: IconEfectivo, tono: "ok" },
-    tr: { nom: "Por transferencia",          Icono: IconTransfer, tono: "aviso" },
+    mp: { nom: "Mercado Pago",              ic: "celular",       tono: "marca" },
+    rp: { nom: "Rapipago o Pago Fácil",     ic: "tienda",        tono: "aviso" },
+    ef: { nom: "En efectivo, en la oficina", ic: "efectivo",      tono: "ok" },
+    tr: { nom: "Por transferencia",          ic: "transferencia", tono: "aviso" },
   };
   const def = DEFS[forma];
   const t = TONOS[def.tono];
@@ -1027,7 +1027,7 @@ export default function FormasPago({ poliza, cupon, onVerCuponera, onComprobante
             alignItems: "center", justifyContent: "center",
           }}
         >
-          <def.Icono />
+          <Icono3D nombre={def.ic} size={26} />
         </span>
         <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-.015em" }}>
           {def.nom}

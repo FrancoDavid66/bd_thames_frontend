@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { uploadToCloudinary } from "../../utils/cloudinary";
 import { comprimirImagen } from "../../utils/comprimirImagen";
+import Icono3D from "./Icono3D"; // 🎨 30/12/2026
 
 const money = (n) => `$${Number(n || 0).toLocaleString("es-AR")}`;
 
@@ -285,9 +286,7 @@ export function SlotFoto({ foto, polizaId, portalBase, token, onActualizado }) {
         </>
       ) : (
         <>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
-          </svg>
+          <Icono3D nombre="camara" size={30} />
           <span style={{ fontSize: 13, fontWeight: 600 }}>{subiendo ? "Subiendo…" : foto.label}</span>
         </>
       )}
@@ -305,7 +304,7 @@ function ClubThames({ club, perfilCompleto }) {
       <div style={{ ...caja, padding: "4px 16px" }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center", padding: "14px 0" }}>
           <div style={{ width: 40, height: 40, borderRadius: 12, background: "var(--m-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--m)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></svg>
+            <Icono3D nombre="regalo" size={28} />
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>{money(club.premio_perfil)} de regalo</span>

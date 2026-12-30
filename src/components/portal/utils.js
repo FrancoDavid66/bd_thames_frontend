@@ -393,6 +393,8 @@ export function tipoIcono(p) {
   if (/bici/.test(blob)) return "bici";
   if (/hogar|casa|vivienda/.test(blob)) return "hogar";
   if (/viaje|asistencia al viajero/.test(blob)) return "viaje";
+  // 30/12/2026: «camioneta» contiene «camion»: va antes, si no salía el ícono del camión.
+  if (/camioneta|pick ?up|4x4|jeep|\bvans?\b|utilitario|furg/.test(blob)) return "camioneta";
   if (/camion|camión/.test(blob)) return "camion";
   return "auto";
 }

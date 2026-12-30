@@ -8,6 +8,7 @@
 //    borra los datos del navegador, la vuelve a ver: no pasa nada.
 
 import { useEffect, useState } from "react";
+import Icono3D from "./Icono3D"; // 🎨 30/12/2026
 
 const money = (n) => `$${Number(n || 0).toLocaleString("es-AR")}`;
 const clave = (token) => `thames.club.bienvenida.${token}`;
@@ -66,24 +67,24 @@ export default function BienvenidaClub({ token, club, perfil, nombre, onCompleta
       {/* La tarjeta se monta apenas 36px sobre el rojo: queda lejos del texto. */}
       <div style={{ margin: "-36px 16px 0", background: "var(--card)", borderRadius: 22, boxShadow: "0 10px 30px rgba(0,0,0,.10)", padding: "4px 18px", position: "relative", zIndex: 1, flexShrink: 0 }}>
         <Beneficio
-          color="var(--m)" fondo="var(--m-soft)"
+          fondo="var(--m-soft)"
           titulo={`${money(club.premio_perfil)} de regalo`}
           texto="Completá tu perfil y te los descontamos de tu próxima cuota."
-          icono={<><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></>}
+          icono="regalo"
           borde
         />
         <Beneficio
-          color="var(--ok)" fondo="var(--ok-bg)"
+          fondo="var(--ok-bg)"
           titulo={`Vos ganás ${money(club.premio_amigo)} por cada amigo`}
           texto={`Invitalo con tu código. Y tu amigo arranca con ${money(club.premio_invitado)} de descuento.`}
-          icono={<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M19 8v6M16 11h6" /></>}
+          icono="amigo"
           borde
         />
         <Beneficio
-          color="var(--wa)" fondo="var(--wa-bg)"
+          fondo="var(--wa-bg)"
           titulo="Beneficios de socio"
           texto="Descuento en gastos administrativos si te chocan, consulta legal gratis y precio de socio en gestoría y escribanía."
-          icono={<><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" /><path d="M9 12l2 2 4-4" /></>}
+          icono="seguro"
         />
       </div>
 
@@ -118,13 +119,11 @@ export default function BienvenidaClub({ token, club, perfil, nombre, onCompleta
   );
 }
 
-function Beneficio({ color, fondo, titulo, texto, icono, borde }) {
+function Beneficio({ fondo, titulo, texto, icono, borde }) {
   return (
     <div style={{ display: "flex", gap: 14, alignItems: "center", padding: "14px 0", borderBottom: borde ? "1px solid var(--div)" : "none" }}>
       <div style={{ width: 44, height: 44, borderRadius: 14, background: fondo, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {icono}
-        </svg>
+        <Icono3D nombre={icono} size={30} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <span style={{ fontSize: 16, fontWeight: 700 }}>{titulo}</span>

@@ -6,23 +6,13 @@
 // 🔑 Dos detalles del mockup:
 //    · La línea indicadora va ARRIBA del tab activo (pegada al borde),
 //      no abajo. Es lo que hacen las apps de banco.
-//    · El ícono del tab activo va con trazo más grueso (2.1 vs 1.7), no
-//      con otro color: se nota sin ensuciar.
+//    · 30/12/2026: íconos 3D; el del tab activo va a color y el resto en gris.
 
-import { IconPagos, IconSeguros, IconPapeles } from "./Iconos";
+import Icono3D from "./Icono3D";
 
-/* 🚨 El ícono de la grúa: un teléfono.
-   Se define acá y no en Iconos.jsx porque solo lo usa este menú. Y es un
-   teléfono, no una grúa: dice QUÉ HACÉS (llamar), no qué viene. Parado en la
-   banquina eso se lee más rápido. */
-function IconTelefono({ size = 22, w = 1.8 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z" />
-    </svg>
-  );
-}
+/* 🎨 30/12/2026: íconos 3D de colores (Franco: «los de línea son insulsos»). La pestaña elegida
+   va a color y un poquito más grande; las otras, en gris. La grúa es el botón SOS: parado en la
+   banquina se entiende al toque que es para pedir auxilio. */
 
 /* 🎯 TRES pestañas fijas + la grúa, que va solo si hay a quién llamar.
    "Inicio" y "Seguros" mostraban la misma lista — Inicio le agregaba el
@@ -42,22 +32,12 @@ function IconTelefono({ size = 22, w = 1.8 }) {
 /* 🎁 "Mi perfil" (28/10/2026): el cliente ve y completa sus datos. Si su
    oficina está en el Club Thames, ahí también están sus beneficios.
    Lleva un puntito rojo mientras le falten datos. */
-function IconPerfil({ size = 22, w = 1.8 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
-    </svg>
-  );
-}
-
 const TABS = [
-  { id: "seguros", Icono: IconSeguros,  label: "Mis seguros" },
-  { id: "pagos",   Icono: IconPagos,    label: "Pagos" },
-  { id: "grua",    Icono: IconTelefono, label: "Grúa" },
-  { id: "papeles", Icono: IconPapeles,  label: "Papeles" },
-  { id: "perfil",  Icono: IconPerfil,   label: "Mi perfil" },
+  { id: "seguros", ic: "seguro",  label: "Mis seguros" },
+  { id: "pagos",   ic: "pagos",   label: "Pagos" },
+  { id: "grua",    ic: "grua",    label: "Grúa" },
+  { id: "papeles", ic: "papeles", label: "Papeles" },
+  { id: "perfil",  ic: "perfil",  label: "Mi perfil" },
 ];
 
 export default function TabsPortal({
@@ -76,7 +56,7 @@ export default function TabsPortal({
         boxShadow: "0 -6px 20px rgba(0,0,0,.09)",
       }}
     >
-      {tabs.map(({ id, Icono, label }) => {
+      {tabs.map(({ id, ic, label }) => {
         const on = activa === id;
         // Con un solo seguro, el plural suena raro.
         const texto = id === "seguros" && totalSeguros === 1 ? "Mi seguro" : label;
@@ -107,13 +87,13 @@ export default function TabsPortal({
 
             <span
               style={{
-                display: "flex",
+                display: "flex", height: 28, alignItems: "center", justifyContent: "center",
                 // El ícono activo sube 1px: se nota sin ensuciar.
                 transform: on ? "translateY(-1px)" : "none",
                 transition: "transform .2s cubic-bezier(.3,.8,.3,1)",
               }}
             >
-              <Icono size={22} w={on ? 2.1 : 1.7} />
+              <Icono3D nombre={ic} size={on ? 27 : 25} apagado={!on} />
             </span>
 
             <span style={{ fontSize: 11.5, fontWeight: on ? 700 : 500, letterSpacing: "-.01em" }}>
