@@ -51,6 +51,7 @@ import VisorDocumento from "../components/portal/VisorDocumento";
 import SiniestroDetalle from "../components/portal/SiniestroDetalle";
 // 🎁 "Mi perfil" + Club Thames (28/10/2026)
 import MiPerfil from "../components/portal/MiPerfil";
+import AutoAlDia, { TarjetaAutoAlDia } from "../components/portal/AutoAlDia"; // 🚗 30/12/2026
 import BienvenidaClub from "../components/portal/BienvenidaClub";
 import { Seccion, Lista, Fila, Chip, Vacio } from "../components/portal/Lista";
 import { IconoTipo, IconDoc, IconAlerta, IconTick, IconAbajo, IconReloj, IconAuto } from "../components/portal/Iconos";
@@ -79,6 +80,7 @@ export default function PortalAseguradoPage() {
   const [filtroPagos, setFiltroPagos] = useState(null);
   const [verDoc, setVerDoc] = useState(null);
   const [siniestroAbierto, setSiniestroAbierto] = useState(null); // 🚨 id del siniestro abierto
+  const [autoAbierto, setAutoAbierto] = useState(null); // 🚗 póliza de «Su auto al día» abierta
   const [importesVisibles, setImportesVisibles] = useState(true);
   const [verCobertura, setVerCobertura] = useState(false);
   const [tema, setTema] = useState(null); // null = oscuro (el de arranque)
@@ -281,7 +283,7 @@ export default function PortalAseguradoPage() {
     try { if (document.scrollingElement) document.scrollingElement.scrollTop = 0; } catch { /* nada */ }
   };
 
-  const VISTA_RAIZ = { tab: "seguros", poliza: null, filtro: null, doc: null, siniestro: null };
+  const VISTA_RAIZ = { tab: "seguros", poliza: null, filtro: null, doc: null, siniestro: null, auto: null };
 
   const aplicarVista = (v) => {
     const x = v || VISTA_RAIZ;
@@ -290,12 +292,13 @@ export default function PortalAseguradoPage() {
     setFiltroPagos(x.filtro ?? null);
     setVerDoc(x.doc ?? null);
     setSiniestroAbierto(x.siniestro ?? null);
+    setAutoAbierto(x.auto ?? null);
   };
 
   /* Ir a una pantalla nueva. Lo que no se pasa se hereda de la actual. */
   const navegar = (cambios) => {
     const v = {
-      tab, poliza: polizaAbierta, filtro: filtroPagos, doc: verDoc, siniestro: siniestroAbierto,
+      tab, poliza: polizaAbierta, filtro: filtroPagos, doc: verDoc, siniestro: siniestroAbierto, auto: autoAbierto,
       ...cambios,
     };
     try {
@@ -333,6 +336,9 @@ export default function PortalAseguradoPage() {
 
   /* 🚨 Abrir el detalle de un siniestro también es navegar: "atrás" lo cierra. */
   const abrirSiniestro = (s) => navegar({ siniestro: s.id });
+
+  /* 🚗 «Su auto al día» también es navegar: "atrás" la cierra. */
+  const abrirAuto = (a) => navegar({ auto: a.poliza_id });
 
   useEffect(() => {
     // La entrada actual pasa a ser la raíz del portal. Es `replaceState`, no
@@ -428,6 +434,22 @@ export default function PortalAseguradoPage() {
   const siniestroVer = siniestroAbierto != null ? siniestros.find((x) => x.id === siniestroAbierto) || null : null;
   const detalleSiniestro = siniestroVer ? (
     <SiniestroDetalle s={siniestroVer} nombreCliente={nombreCliente} onCerrar={atras} />
+  ) : null;
+
+  // 🚗 «Su auto al día»: los autos NRE de la prueba (5 Esquinas y Km 39).
+  const autosAlDia = data?.auto_al_dia || [];
+  const autoVer = autoAbierto != null ? autosAlDia.find((a) => a.poliza_id === autoAbierto) || null : null;
+  const pantallaAuto = autoVer ? (
+    <AutoAlDia
+      auto={autoVer}
+      portalBase={PORTAL_BASE}
+      token={token}
+      fotosAuto={data?.fotos_auto || []}
+      waOficina={(polizas.find((p) => p.id === autoVer.poliza_id) || polizas[0] || {}).oficina_whatsapp}
+      nombreCliente={nombreCliente}
+      onCerrar={atras}
+      onActualizado={(j) => setData((d) => ({ ...d, ...j }))}
+    />
   ) : null;
 
   // 🔑 Sin seguros con cuponera pero con siniestros, trámites o casos legales:
@@ -591,6 +613,11 @@ export default function PortalAseguradoPage() {
                   Eran 37px de alto para no decir nada. */}
               <div style={{ height: 14 }} />
 
+              {/* 🚗 «Su auto al día»: invitación mientras le falten papeles. */}
+              {autosAlDia.filter((a) => !a.descuento_activo).map((a) => (
+                <TarjetaAutoAlDia key={a.poliza_id} auto={a} onAbrir={() => abrirAuto(a)} compacta />
+              ))}
+
               {/* 🎁 Club Thames: invitación a completar el perfil (solo piloto). */}
               {data?.club?.activo && data?.perfil && !data.perfil.completo ? (
                 <button
@@ -692,6 +719,13 @@ export default function PortalAseguradoPage() {
         {/* ══════════ 🎁 MI PERFIL (+ Club Thames) ══════════ */}
         {tab === "perfil" ? (
           <div className="portal-pant">
+            {autosAlDia.length ? (
+              <div style={{ padding: "14px 16px 0", display: "flex", flexDirection: "column", gap: 10 }}>
+                {autosAlDia.map((a) => (
+                  <TarjetaAutoAlDia key={a.poliza_id} auto={a} onAbrir={() => abrirAuto(a)} />
+                ))}
+              </div>
+            ) : null}
             <MiPerfil
               portalBase={PORTAL_BASE}
               token={token}
@@ -753,6 +787,8 @@ export default function PortalAseguradoPage() {
       {verDoc ? <VisorDocumento doc={verDoc} onCerrar={atras} /> : null}
 
       {detalleSiniestro}
+
+      {pantallaAuto}
 
       <Toaster position="bottom-center" toastOptions={{ style: { marginBottom: 80 } }} />
     </div>

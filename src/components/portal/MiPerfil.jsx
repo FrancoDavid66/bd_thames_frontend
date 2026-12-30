@@ -224,7 +224,7 @@ function FotosAuto({ autos, portalBase, token, onActualizado }) {
   );
 }
 
-function SlotFoto({ foto, polizaId, portalBase, token, onActualizado }) {
+export function SlotFoto({ foto, polizaId, portalBase, token, onActualizado }) {
   const input = useRef(null);
   const [subiendo, setSubiendo] = useState(false);
 

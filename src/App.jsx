@@ -58,6 +58,7 @@ const AtencionPage = lazyConReintento(() => import("./pages/AtencionPage"));
 const UsoAppPage = lazyConReintento(() => import("./pages/UsoAppPage"));
 // 🏛️ Agenda de mediaciones (04/12/2026): se hacen en 5 Esquinas
 const MediacionesPage = lazyConReintento(() => import("./pages/MediacionesPage"));
+const PapelesAutoPage = lazyConReintento(() => import("./pages/PapelesAutoPage")); // 🚗 Auto al día (30/12/2026)
 // 🚀 Thunk de contadores
 import { fetchContadoresServicios } from "./store/slices/serviciosSlice";
 import { invalidarCachesVivo } from "./store/slices/pagosSlice";
@@ -859,6 +860,9 @@ function App() {
                   path="/mediaciones"
                   element={veMediaciones(user) ? <MediacionesPage /> : <Navigate to="/" replace />}
                 />
+
+                {/* 🚗 «Su auto al día»: los papeles que mandan los clientes, para aprobar (30/12/2026). */}
+                <Route path="/papeles-auto" element={<PapelesAutoPage />} />
 
                 {/* ⚖️ LEGALES: hoy, tablero, cargar una denuncia, pedir turno, ficha, abogados… */}
                 <Route path="/legales/*" element={<LegalesPage />} />

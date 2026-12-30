@@ -148,6 +148,8 @@ export function buildMenuGroups({
       title: "Cartera", id: "cartera", icon: "doc",
       items: [
         { to: "/clientes", label: "Clientes", icon: "users" },
+        // 🚗 «Su auto al día» (30/12/2026): licencia, VTV, cédula y título que mandan los clientes, para aprobar.
+        { to: "/papeles-auto", label: "Papeles de clientes", icon: "clipboard", nuevo: "2027-01-20" },
         // 🧹 17/12/2026: «Ranking» salió del menú (casi nadie entraba). Se llega desde Inicio
         //    («Ranking de oficinas» → Ver detalle) y desde Atención.
         { to: "/polizas/renovaciones", label: "Renovaciones", icon: "refresh", badge: renovacionesPendientes, tone: "amarillo" },
