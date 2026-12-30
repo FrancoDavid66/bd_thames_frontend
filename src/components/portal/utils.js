@@ -241,6 +241,9 @@ export function pagosDe(p) {
   const cupones = p?.cupones_robo || [];
   if (cupones.length) return cupones;
   if (!_normCia(p?.compania).includes("nre")) return [];
+  // 🚫 30/12/2026: solo la póliza vigente. Una vencida o dada de baja no se debe: sus cuotas viejas
+  //    sin pagar no van a Pagos (ej. GZT864 de dic 2025 salía con 3 cuotas «impagas»).
+  if (p?.estado && p.estado !== "activa") return [];
   return (p?.cuotas || [])
     .filter((c) => c.fecha_vencimiento)
     .map((c) => ({
