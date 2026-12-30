@@ -89,6 +89,7 @@ import AvisoPedirOpinion from "./components/opiniones/AvisoPedirOpinion";
 // 🆕 PÁGINA PÚBLICA: cupones de robo (el cliente confirma su pago, sin login)
 const CuponPublicoPage = lazyConReintento(() => import("./pages/CuponPublicoPage"));
 const PortalAseguradoPage = lazyConReintento(() => import("./pages/PortalAseguradoPage"));
+const PortalCodigoPage = lazyConReintento(() => import("./pages/PortalCodigoPage")); // 🔗 link corto /p/<código>
 // 🛠️ Panel de administración del Portal del Asegurado (lo usa la oficina).
 const PanelPortalPage = lazyConReintento(() => import("./pages/PanelPortalPage"));
 // ⚖️ PÁGINA PÚBLICA: "Mi caso" (expediente legal, sin login)
@@ -629,6 +630,17 @@ function App() {
       <Suspense fallback={<CargandoPantalla pantallaCompleta />}>
         <Routes>
           <Route path="/cupon/:token" element={<CuponPublicoPage />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  // 🔗 LINK CORTO DEL PORTAL (30/12/2026): /p/K7M2QX9A → busca el token y sigue a /portal/<token>.
+  if (location.pathname.startsWith("/p/")) {
+    return (
+      <Suspense fallback={<CargandoPantalla pantallaCompleta />}>
+        <Routes>
+          <Route path="/p/:codigo" element={<PortalCodigoPage />} />
         </Routes>
       </Suspense>
     );

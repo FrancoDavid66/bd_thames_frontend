@@ -16,6 +16,15 @@ import { ThemeProvider } from './context/ThemeContext'
 // 🏷️ MARCA (THAMES / MALVINAS): logo, colores y nombre según la oficina del usuario
 import { MarcaProvider } from './marca/MarcaContext'
 
+// 🔗 LINK CORTO DEL PORTAL (30/12/2026): el cliente entra por /p/K7M2QX9A (sin #). Vercel manda todo
+//    a index.html y acá se pasa a #/p/K7M2QX9A, que es lo que entiende el HashRouter.
+{
+  const m = window.location.pathname.match(/^\/p\/([A-Za-z0-9]{6,12})\/?$/)
+  if (m && !window.location.hash) {
+    window.history.replaceState(null, '', `/#/p/${m[1]}`)
+  }
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Provider store={store}>
@@ -34,4 +43,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       </ThemeProvider>
     </Provider>
   </React.StrictMode>
-)
+)
