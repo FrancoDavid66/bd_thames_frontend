@@ -650,7 +650,7 @@ export default function PortalAseguradoPage() {
                   </span>
                   <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                     <span style={{ fontSize: 15, fontWeight: 700 }}>
-                      Completá tu perfil y ahorrá {data.club.descuento_pct}%
+                      Completá tu perfil y ganá ${Number(data.club.premio_perfil || 0).toLocaleString("es-AR")}
                     </span>
                     <span style={{ fontSize: 13, color: "var(--t2)" }}>
                       Te falta: {data.perfil.faltan.join(", ").toLowerCase()}

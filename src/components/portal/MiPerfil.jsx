@@ -6,7 +6,7 @@
 //    civil, de qué trabaja y dirección). Se guarda DIRECTO en su ficha de THAMES.
 //
 //    Si su oficina está en la prueba del Club (hoy El Talita), además ve:
-//      · el 5% off (activo cuando el perfil está completo),
+//      · $2.000 de regalo UNA vez al completar el perfil (30/12/2026: antes 5% todos los meses),
 //      · su código para "Traé un amigo" y el botón para compartirlo por WhatsApp.
 //
 //    Es como el "completá tu perfil" de Mercado Libre: una barra que sube y
@@ -18,6 +18,15 @@ import { uploadToCloudinary } from "../../utils/cloudinary";
 import { comprimirImagen } from "../../utils/comprimirImagen";
 
 const money = (n) => `$${Number(n || 0).toLocaleString("es-AR")}`;
+
+/** 🎁 Dónde quedó el premio del perfil ($2.000, una sola vez). */
+function textoPremio(club) {
+  const p = money(club?.premio_perfil);
+  const f = club?.premio_perfil_cuota_vence ? club.premio_perfil_cuota_vence.split("-").reverse().slice(0, 2).join("/") : "";
+  if (club?.premio_perfil_estado === "usado") return `Ya usaste tus ${p} de regalo${f ? ` (cuota del ${f})` : ""}`;
+  if (club?.premio_perfil_estado === "asignado") return `¡Listo! Te descontamos ${p} de tu cuota${f ? ` del ${f}` : ""}`;
+  return `¡Listo! Te descontamos ${p} de tu próxima cuota`;
+}
 
 const caja = {
   background: "var(--card)", borderRadius: 18, padding: 16,
@@ -65,7 +74,7 @@ export default function MiPerfil({ portalBase, token, perfil, club, fotosAuto = 
       onActualizado?.(json);
       toast.success(
         club?.activo && json?.perfil?.completo
-          ? `¡Listo! Tenés ${club.descuento_pct}% off en tus cuotas`
+          ? `¡Listo! Te descontamos ${money(club.premio_perfil)} de tu próxima cuota`
           : "Datos guardados"
       );
     } catch {
@@ -101,12 +110,12 @@ export default function MiPerfil({ portalBase, token, perfil, club, fotosAuto = 
           completo ? (
             <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--ok-bg)", color: "var(--ok)", fontSize: 14, fontWeight: 700 }}>
               {perfil.completo
-                ? `¡Listo! Tenés ${club.descuento_pct}% off en tus cuotas`
-                : "Tocá «Guardar» para activar tu descuento"}
+                ? textoPremio(club)
+                : `Tocá «Guardar» y ganás ${money(club.premio_perfil)}`}
             </div>
           ) : (
             <span style={{ fontSize: 13.5, color: "var(--t2)", lineHeight: 1.4 }}>
-              Completá los datos que faltan y activás el <b>{club.descuento_pct}% off</b> en tus cuotas.
+              Completá los datos que faltan y te regalamos <b>{money(club.premio_perfil)}</b> en tu próxima cuota.
             </span>
           )
         ) : null}
@@ -316,8 +325,8 @@ function ClubThames({ club, perfilCompleto, nombreCliente }) {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--m)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></svg>
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>{club.descuento_pct}% off todos los meses</span>
-            <span style={{ fontSize: 13, color: "var(--t2)" }}>Con tu perfil completo y la cuota al día</span>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>{money(club.premio_perfil)} de regalo</span>
+            <span style={{ fontSize: 13, color: "var(--t2)" }}>{club.beneficio_activo ? textoPremio(club) : "Completá tu perfil y te los descontamos de tu próxima cuota"}</span>
           </div>
           <span
             style={{
@@ -326,7 +335,7 @@ function ClubThames({ club, perfilCompleto, nombreCliente }) {
               background: club.beneficio_activo ? "var(--ok-bg)" : "var(--bg)",
             }}
           >
-            {club.beneficio_activo ? "Activo" : "Falta perfil"}
+            {!club.beneficio_activo ? "Falta perfil" : club.premio_perfil_estado === "usado" ? "Usado" : "Activo"}
           </span>
         </div>
       </div>

@@ -59,7 +59,7 @@ export default function BienvenidaClub({ token, club, perfil, nombre, onCompleta
           Bienvenido al Club Thames
         </h1>
         <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.86)", position: "relative" }}>
-          Por ser cliente tenés beneficios todos los meses.
+          Por ser cliente tenés beneficios exclusivos.
         </p>
       </div>
 
@@ -67,8 +67,8 @@ export default function BienvenidaClub({ token, club, perfil, nombre, onCompleta
       <div style={{ margin: "-36px 16px 0", background: "var(--card)", borderRadius: 22, boxShadow: "0 10px 30px rgba(0,0,0,.10)", padding: "4px 18px", position: "relative", zIndex: 1, flexShrink: 0 }}>
         <Beneficio
           color="var(--m)" fondo="var(--m-soft)"
-          titulo={`${club.descuento_pct}% off todos los meses`}
-          texto="Con tu perfil completo y la cuota al día."
+          titulo={`${money(club.premio_perfil)} de regalo`}
+          texto="Completá tu perfil y te los descontamos de tu próxima cuota."
           icono={<><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></>}
           borde
         />
@@ -104,7 +104,7 @@ export default function BienvenidaClub({ token, club, perfil, nombre, onCompleta
           onClick={() => { cerrar(); onCompletar?.(); }}
           style={{ height: 54, borderRadius: 16, border: "none", background: "var(--m)", color: "#fff", fontSize: 17, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}
         >
-          {faltan > 0 ? "Completar mi perfil y activar" : "Ver mis beneficios"}
+          {faltan > 0 ? `Completar mi perfil y ganar ${money(club.premio_perfil)}` : "Ver mis beneficios"}
         </button>
         <button
           type="button"
