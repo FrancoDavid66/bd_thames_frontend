@@ -7,7 +7,7 @@
 //
 //    Si su oficina está en la prueba del Club (hoy El Talita), además ve:
 //      · $2.000 de regalo UNA vez al completar el perfil (30/12/2026: antes 5% todos los meses),
-//      · su código para "Traé un amigo" y el botón para compartirlo por WhatsApp.
+//      · («Traé un amigo» está en el inicio del portal: TraeUnAmigo.jsx).
 //
 //    Es como el "completá tu perfil" de Mercado Libre: una barra que sube y
 //    un premio al llegar al 100%.
@@ -42,7 +42,7 @@ const campo = {
   width: "100%", boxSizing: "border-box",
 };
 
-export default function MiPerfil({ portalBase, token, perfil, club, fotosAuto = [], nombreCliente, onActualizado }) {
+export default function MiPerfil({ portalBase, token, perfil, club, fotosAuto = [], onActualizado }) {
   const [form, setForm] = useState(() => desdePerfil(perfil));
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
@@ -187,7 +187,7 @@ export default function MiPerfil({ portalBase, token, perfil, club, fotosAuto = 
       ) : null}
 
       {/* ── Club Thames (solo oficina piloto) ── */}
-      {club?.activo ? <ClubThames club={club} perfilCompleto={!!perfil.completo} nombreCliente={nombreCliente} /> : null}
+      {club?.activo ? <ClubThames club={club} perfilCompleto={!!perfil.completo} /> : null}
     </div>
   );
 }
@@ -299,24 +299,7 @@ export function SlotFoto({ foto, polizaId, portalBase, token, onActualizado }) {
   );
 }
 
-function ClubThames({ club, perfilCompleto, nombreCliente }) {
-  const [copiado, setCopiado] = useState(false);
-  const nombre = (nombreCliente || "").split(" ")[0];
-  const mensaje =
-    `¡Hola! Yo tengo el seguro del auto con Thames Seguros y estoy muy bien atendido. ` +
-    `Si te asegurás con ellos, decí mi código *${club.codigo_invitacion}* y arrancás con ` +
-    `${money(club.premio_invitado)} de descuento.${nombre ? ` — ${nombre}` : ""}`;
-
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(club.codigo_invitacion);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 1800);
-    } catch {
-      toast("Tu código: " + club.codigo_invitacion);
-    }
-  };
-
+function ClubThames({ club, perfilCompleto }) {
   return (
     <>
       <div style={{ ...caja, padding: "4px 16px" }}>
@@ -369,46 +352,7 @@ function ClubThames({ club, perfilCompleto, nombreCliente }) {
         </div>
       ) : null}
 
-      <div style={{ ...caja, display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={{ fontSize: 17, fontWeight: 800 }}>Invitá a un amigo y ganá {money(club.premio_amigo)}</span>
-          <span style={{ fontSize: 14, color: "var(--t2)", lineHeight: 1.4 }}>
-            Los {money(club.premio_amigo)} son para vos por cada amigo que se suma. Tu amigo arranca
-            con {money(club.premio_invitado)} de descuento en su primera cuota.
-          </span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 12, background: "var(--bg)", border: "1px dashed var(--div)" }}>
-          <span style={{ flex: 1, fontSize: 16, fontWeight: 800, letterSpacing: ".05em" }}>{club.codigo_invitacion}</span>
-          <button
-            type="button"
-            onClick={copiar}
-            style={{ minHeight: 38, padding: "0 12px", borderRadius: 10, border: "none", background: "var(--card)", color: "var(--m)", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
-          >
-            {copiado ? "¡Copiado!" : "Copiar"}
-          </button>
-        </div>
-
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
-          target="_blank"
-          rel="noreferrer"
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 50, borderRadius: 14, background: "#15704F", color: "#fff", fontSize: 16, fontWeight: 700 }}
-        >
-          Compartir por WhatsApp
-        </a>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-          <Dato valor={club.invitados} texto="Invitados" />
-          <Dato valor={money(club.premios_pendientes)} texto="Por cobrar" />
-          <Dato valor={money(club.premios_ganados)} texto="Cobraste" verde />
-        </div>
-      </div>
-
-      <p style={{ fontSize: 12, color: "var(--t3)", lineHeight: 1.45, margin: "0 4px" }}>
-        Los descuentos y premios se aplican en la oficina. El premio por amigo se paga cuando tu
-        amigo abona su primera cuota.
-      </p>
+      {/* 🤝 «Invitá a un amigo» se mudó al INICIO del portal (30/12/2026): ver TraeUnAmigo.jsx. */}
     </>
   );
 }
@@ -420,15 +364,6 @@ function Campo({ label, error, children }) {
       {children}
       {error ? <span style={{ fontSize: 13, color: "var(--al)", fontWeight: 600 }}>{error}</span> : null}
     </label>
-  );
-}
-
-function Dato({ valor, texto, verde }) {
-  return (
-    <div style={{ background: verde ? "var(--ok-bg)" : "var(--bg)", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <span style={{ fontSize: 17, fontWeight: 800, color: verde ? "var(--ok)" : "var(--t1)" }}>{valor}</span>
-      <span style={{ fontSize: 12, color: verde ? "var(--ok)" : "var(--t2)" }}>{texto}</span>
-    </div>
   );
 }
 

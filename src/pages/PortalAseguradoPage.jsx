@@ -52,6 +52,7 @@ import SiniestroDetalle from "../components/portal/SiniestroDetalle";
 // 🎁 "Mi perfil" + Club Thames (28/10/2026)
 import MiPerfil from "../components/portal/MiPerfil";
 import AutoAlDia, { TarjetaAutoAlDia } from "../components/portal/AutoAlDia"; // 🚗 30/12/2026
+import TraeUnAmigo, { BienvenidaAmigo } from "../components/portal/TraeUnAmigo"; // 🤝 30/12/2026
 import BienvenidaClub from "../components/portal/BienvenidaClub";
 import { Seccion, Lista, Fila, Chip, Vacio } from "../components/portal/Lista";
 import { IconoTipo, IconDoc, IconAlerta, IconTick, IconAbajo, IconReloj, IconAuto } from "../components/portal/Iconos";
@@ -613,6 +614,9 @@ export default function PortalAseguradoPage() {
                   Eran 37px de alto para no decir nada. */}
               <div style={{ height: 14 }} />
 
+              {/* 🎁 Vino recomendado por un amigo: sus $2.000 en la primera cuota. */}
+              <BienvenidaAmigo bienvenida={data?.bienvenida_amigo} />
+
               {/* 🚗 «Su auto al día»: invitación mientras le falten papeles. */}
               {autosAlDia.filter((a) => !a.descuento_activo).map((a) => (
                 <TarjetaAutoAlDia key={a.poliza_id} auto={a} onAbrir={() => abrirAuto(a)} compacta />
@@ -664,6 +668,9 @@ export default function PortalAseguradoPage() {
                   <FilaSeguro key={p.id} poliza={p} onClick={() => abrirPoliza(p)} />
                 ))}
               </Lista>
+
+              {/* 🤝 Club Thames · «Invitá a un amigo» (30/12/2026: Franco lo quiere en el inicio). */}
+              <TraeUnAmigo club={data?.club} nombreCliente={nombreCliente} />
 
               {/* 🔑 Sus otros seguros (ficha), siniestros, trámites y casos legales (si tiene). */}
               <OtrasCosas
@@ -732,7 +739,6 @@ export default function PortalAseguradoPage() {
               perfil={data?.perfil}
               club={data?.club}
               fotosAuto={data?.fotos_auto || []}
-              nombreCliente={nombreCliente}
               onActualizado={(j) => setData((d) => ({ ...d, ...j }))}
             />
           </div>

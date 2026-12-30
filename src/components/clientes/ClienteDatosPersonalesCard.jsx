@@ -13,6 +13,19 @@ import {
   HiGift,
 } from "react-icons/hi";
 
+// 🤝 Club Thames · «Traé un amigo» (30/12/2026): en qué quedó cada premio de $5.000.
+const TEXTO_AMIGO = {
+  esperando: "falta que pague su primera cuota",
+  ganado: "$5.000 ganados, se descuentan en su próxima cuota NRE",
+  asignado: "$5.000 que salen solos",
+  usado: "$5.000 ya usados",
+};
+const TEXTO_BIENVENIDA = {
+  esperando: "se descuenta de su primera cuota NRE",
+  asignado: "sale solo",
+  usado: "ya usado",
+};
+
 // 🎁 Club Thames (28/10/2026) — mismas opciones que el backend.
 const ESTADO_CIVIL = {
   SOLTERO: "Soltero/a", EN_PAREJA: "En pareja", CASADO: "Casado/a",
@@ -189,7 +202,7 @@ function ClienteDatosPersonalesCard({ cliente }) {
                 <span className="text-[11px] text-suave dark:text-suave-dark">Club Thames</span>
                 <span className="text-sm font-semibold text-titulo dark:text-titulo-dark">
                   {cliente.club.perfil_porcentaje === 100
-                    ? "Perfil completo · 5% off activo (si está al día)"
+                    ? `Perfil completo · $${Number(cliente.club.premio_perfil || 2000).toLocaleString("es-AR")} de regalo (una vez, sale solo en la cuota)`
                     : `Perfil al ${cliente.club.perfil_porcentaje}% · falta: ${(cliente.club.perfil_faltan || []).join(", ").toLowerCase()}`}
                 </span>
                 <span className="text-[12px] text-suave dark:text-suave-dark">
@@ -197,6 +210,19 @@ function ClienteDatosPersonalesCard({ cliente }) {
                   {" · "}Invitó a {cliente.club.invitados || 0}
                   {cliente.invitado_por_nombre ? ` · Lo trajo: ${cliente.invitado_por_nombre}` : ""}
                 </span>
+                {/* 🤝 30/12/2026: los premios del amigo salen solos en las cuotas; acá se ve en qué quedó cada uno. */}
+                {(cliente.club.amigos || []).map((a, i) => (
+                  <span key={i} className="text-[12px] text-suave dark:text-suave-dark">
+                    {a.nombre}: {TEXTO_AMIGO[a.estado] || a.estado}
+                    {a.estado === "asignado" && a.cuota_vence ? ` (cuota del ${a.cuota_vence.split("-").reverse().slice(0, 2).join("/")})` : ""}
+                  </span>
+                ))}
+                {cliente.club.bienvenida ? (
+                  <span className="text-[12px] text-suave dark:text-suave-dark">
+                    Su regalo por venir recomendado ($2.000): {TEXTO_BIENVENIDA[cliente.club.bienvenida.estado] || cliente.club.bienvenida.estado}
+                    {cliente.club.bienvenida.cuota_vence ? ` (cuota del ${cliente.club.bienvenida.cuota_vence.split("-").reverse().slice(0, 2).join("/")})` : ""}
+                  </span>
+                ) : null}
               </div>
             </div>
           )}
